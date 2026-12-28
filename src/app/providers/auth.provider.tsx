@@ -6,6 +6,8 @@ import {
   type PropsWithChildren,
 } from "react";
 import type { User, Session } from "@supabase/supabase-js";
+import { DEMO_OWNER_ID } from "@/features/demo/demo.store";
+import { exitDemo, isDemo } from "@/shared/demo/demo-mode";
 import { supabase } from "@/shared/infrastructure/supabase/supabase.client";
 
 type AuthContextValue = {
@@ -18,7 +20,7 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: PropsWithChildren) {
+function SupabaseAuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
@@ -63,6 +65,27 @@ export function AuthProvider({ children }: PropsWithChildren) {
     </AuthContext.Provider>
   );
 }
+
+const DEMO_AUTH: AuthContextValue = {
+  user: {
+    id: DEMO_OWNER_ID,
+    aud: "authenticated",
+    app_metadata: {},
+    user_metadata: { name: "Visitante" },
+    created_at: "2026-01-01T00:00:00Z",
+  },
+  session: null,
+  isAuthenticated: true,
+  isInitializing: false,
+  signOut: async () => exitDemo(),
+};
+
+/** Na demonstração ninguém faz login, e o Supabase não é consultado. */
+function DemoAuthProvider({ children }: PropsWithChildren) {
+  return <AuthContext.Provider value={DEMO_AUTH}>{children}</AuthContext.Provider>;
+}
+
+export const AuthProvider = isDemo ? DemoAuthProvider : SupabaseAuthProvider;
 
 export function useAuth() {
   const context = useContext(AuthContext);

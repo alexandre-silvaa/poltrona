@@ -1,4 +1,5 @@
 import { Outlet } from "react-router-dom";
+import { DemoBanner } from "@/features/demo/components/demo-banner";
 import { AppSidebar } from "@/shared/components/app-sidebar/app-sidebar";
 import { Separator } from "@/shared/components/ui/separator";
 import {
@@ -6,6 +7,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/shared/components/ui/sidebar";
+import { isDemo } from "@/shared/demo/demo-mode";
 
 export function DashboardLayout() {
   return (
@@ -14,6 +16,7 @@ export function DashboardLayout() {
 
       {/* min-w-0 impede que tabelas largas estourem a largura do conteúdo. */}
       <SidebarInset className="min-w-0">
+        {isDemo && <DemoBanner />}
         <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 rounded-t-xl border-b border-border bg-background/80 px-4 backdrop-blur-md lg:px-6">
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-1 h-4 md:hidden" />

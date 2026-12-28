@@ -4,6 +4,7 @@ import { SignUpPage } from "@/features/auth/signup/pages/signup.page";
 import { CustomersPage } from "@/features/customers/pages/customers.page";
 import { CustomerDetailsPage } from "@/features/customers/pages/customer-details.page";
 import { DashboardPage } from "@/features/dashboard/pages/dashboard.page";
+import { DemoPage } from "@/features/demo/pages/demo.page";
 import { PaymentsPage } from "@/features/payments/pages/payments.page";
 import { DashboardLayout } from "@/shared/layouts/dashboard.layout";
 import { ProtectedRoute } from "./protected-route";
@@ -11,6 +12,13 @@ import { PublicRoute } from "./public-route";
 import { RouteErrorBoundary } from "./error-boundary";
 
 const router = createBrowserRouter([
+  // Aberta a todos, com ou sem login
+  {
+    path: "/demo",
+    element: <DemoPage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+
   // Rotas públicas (apenas deslogados)
   {
     element: <PublicRoute />,
