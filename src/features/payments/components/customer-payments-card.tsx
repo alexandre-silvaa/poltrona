@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarDays, Plus, Sparkles } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { ListPagination } from "@/shared/components/list-pagination/list-pagination";
@@ -41,10 +41,7 @@ export function CustomerPaymentsCard({
   return (
     <Card className="gap-0 py-0">
       <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border py-4">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <CalendarDays className="size-4 text-muted-foreground" />
-          Histórico de pagamentos
-        </CardTitle>
+        <CardTitle className="text-lg font-bold tracking-tight">Histórico</CardTitle>
         {canCreate && (
           <div className="flex gap-2">
             {billingPlanId && (

@@ -1,28 +1,13 @@
 import { useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import {
-  ArrowLeft,
-  Bot,
-  CreditCard,
-  Edit2,
-  Mail,
-  Phone,
-  Power,
-  RotateCw,
-  StickyNote,
-  UserX,
-} from "lucide-react";
+import { ArrowLeft, RotateCw, UserX } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { config } from "@/shared/config/config";
+import { cn } from "@/shared/lib/utils";
 import { CustomerPaymentsCard } from "@/features/payments/components/customer-payments-card";
 import { PatientAiChat } from "@/features/session-reports/components/patient-ai-chat";
 import { SessionReportsCard } from "@/features/session-reports/components/session-reports-card";
@@ -32,7 +17,9 @@ import { CustomerStatusBadge } from "../components/customer-status-badge";
 import {
   BILLING_TYPE_LABELS,
   describeBillingPlan,
+  summarizeBillingPlan,
 } from "../constants/billing-plan.labels";
+import { CUSTOMER_TABS, parseCustomerTab } from "../constants/customer-tabs";
 import { useCustomer, useSetCustomerActive } from "../hooks/use-customer";
 import type { CustomerWithBillingPlan } from "../types/customer.types";
 
@@ -86,150 +73,194 @@ export function CustomerDetailsPage() {
 }
 
 function CustomerDetails({ customer }: { customer: CustomerWithBillingPlan }) {
+  const [searchParams] = useSearchParams();
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const setActive = useSetCustomerActive(customer.id);
-  const plan = customer.billingPlan;
+  const activeTab = parseCustomerTab(searchParams.get("aba"));
+  const openEdit = () => setIsEditOpen(true);
 
   return (
     <div className="space-y-6">
-      <BackLink />
-
-      {/* Cabeçalho */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="space-y-3">
+        <BackLink />
         <div className="flex min-w-0 items-center gap-3">
           <CustomerAvatar name={customer.name} className="size-12 text-sm" />
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="text-3xl leading-tight font-bold tracking-tight wrap-anywhere">
                 {customer.name}
               </h1>
               <CustomerStatusBadge isActive={customer.is_active} />
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-muted-foreground">
               Paciente desde {formatDate(customer.created_at)}
             </p>
           </div>
         </div>
-
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            className="flex-1 sm:flex-none"
-            loading={setActive.isPending}
-            onClick={() => setActive.mutate(!customer.is_active)}
-          >
-            <Power className="size-4" />
-            {customer.is_active ? "Inativar" : "Reativar"}
-          </Button>
-          <Button className="flex-1 sm:flex-none" onClick={() => setIsEditOpen(true)}>
-            <Edit2 className="size-4" />
-            Editar
-          </Button>
-        </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          {/* Plano de cobrança */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <CreditCard className="size-4 text-muted-foreground" />
-                Plano de cobrança
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {plan ? (
-                <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
-                  <InfoItem label="Modalidade">
-                    {BILLING_TYPE_LABELS[plan.type] ?? plan.type}
-                  </InfoItem>
-                  <InfoItem label="Valor">{describeBillingPlan(plan)}</InfoItem>
-                  <InfoItem label="Início">{formatDate(plan.start_date)}</InfoItem>
-                </dl>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Nenhum plano ativo.{" "}
-                  <button
-                    type="button"
-                    className="font-medium text-foreground underline-offset-4 hover:underline"
-                    onClick={() => setIsEditOpen(true)}
-                  >
-                    Definir plano
-                  </button>
-                </p>
+      <nav aria-label="Partes do paciente" className="flex gap-6 border-b border-border">
+        {CUSTOMER_TABS.map(({ value, label }) => {
+          const isActive = value === activeTab;
+          return (
+            <Link
+              key={value}
+              to={{ search: `?aba=${value}` }}
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
+                "-mb-px flex min-h-11 items-center rounded-t-sm border-b-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                isActive
+                  ? "border-primary font-semibold text-foreground"
+                  : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
               )}
-            </CardContent>
-          </Card>
+            >
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
 
-          <CustomerPaymentsCard
-            customerId={customer.id}
-            canCreate={customer.is_active}
-            billingPlanId={plan && plan.type !== "SINGLE" ? plan.id : null}
-          />
+      {activeTab === "pagamentos" ? (
+        <PaymentsTab customer={customer} onEdit={openEdit} />
+      ) : (
+        <RegistrationTab customer={customer} onEdit={openEdit} />
+      )}
 
-          {config.features.aiReports ? (
-            <>
-              <PatientAiChat customerId={customer.id} />
-              <SessionReportsCard customerId={customer.id} />
-            </>
-          ) : (
-            <Card className="border-dashed">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <Bot className="size-4 text-muted-foreground" />
-                  Relatórios de atendimento com IA
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                    Em breve
-                  </span>
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Envio de áudio após a sessão para transcrição e geração de relatório.
-                </p>
-              </CardHeader>
-            </Card>
-          )}
-        </div>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Contato</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <ContactRow icon={<Mail className="size-4" />} href={customer.email ? `mailto:${customer.email}` : undefined}>
-                {customer.email}
-              </ContactRow>
-              <ContactRow icon={<Phone className="size-4" />} href={customer.phone ? `tel:${customer.phone.replace(/[^\d+]/g, "")}` : undefined}>
-                {customer.phone}
-              </ContactRow>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <StickyNote className="size-4 text-muted-foreground" />
-                Observações
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {customer.notes ? (
-                <p className="text-sm whitespace-pre-wrap text-foreground">{customer.notes}</p>
-              ) : (
-                <p className="text-sm text-muted-foreground">Sem observações.</p>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-
-      <CustomerFormDialog
-        open={isEditOpen}
-        onOpenChange={setIsEditOpen}
-        customer={customer}
-      />
+      <CustomerFormDialog open={isEditOpen} onOpenChange={setIsEditOpen} customer={customer} />
     </div>
+  );
+}
+
+interface TabProps {
+  customer: CustomerWithBillingPlan;
+  onEdit: () => void;
+}
+
+function PaymentsTab({ customer, onEdit }: TabProps) {
+  const plan = customer.billingPlan;
+
+  return (
+    <div className="space-y-6">
+      <p className="text-base">
+        {plan ? summarizeBillingPlan(plan) : <NoPlan onEdit={onEdit} />}
+      </p>
+
+      <CustomerPaymentsCard
+        customerId={customer.id}
+        canCreate={customer.is_active}
+        billingPlanId={plan && plan.type !== "SINGLE" ? plan.id : null}
+      />
+
+      {config.features.aiReports && (
+        <>
+          <PatientAiChat customerId={customer.id} />
+          <SessionReportsCard customerId={customer.id} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function RegistrationTab({ customer, onEdit }: TabProps) {
+  const setActive = useSetCustomerActive(customer.id);
+  const plan = customer.billingPlan;
+
+  return (
+    <Card className="gap-0 py-0">
+      <Section title="Contato">
+        <dl className="grid gap-4 sm:grid-cols-2">
+          <InfoItem label="E-mail">
+            {customer.email ? (
+              <ContactLink href={`mailto:${customer.email}`}>{customer.email}</ContactLink>
+            ) : (
+              <NotInformed />
+            )}
+          </InfoItem>
+          <InfoItem label="Telefone">
+            {customer.phone ? (
+              <ContactLink href={`tel:${customer.phone.replace(/[^\d+]/g, "")}`}>
+                {customer.phone}
+              </ContactLink>
+            ) : (
+              <NotInformed />
+            )}
+          </InfoItem>
+        </dl>
+      </Section>
+
+      <Section title="Plano de cobrança">
+        {plan ? (
+          <dl className="grid gap-4 sm:grid-cols-3">
+            <InfoItem label="Modalidade">{BILLING_TYPE_LABELS[plan.type] ?? plan.type}</InfoItem>
+            <InfoItem label="Valor">{describeBillingPlan(plan)}</InfoItem>
+            <InfoItem label="Início">{formatDate(plan.start_date)}</InfoItem>
+          </dl>
+        ) : (
+          <p className="text-base">
+            <NoPlan onEdit={onEdit} />
+          </p>
+        )}
+      </Section>
+
+      <Section title="Observações">
+        {customer.notes ? (
+          <p className="max-w-[70ch] font-serif text-base leading-relaxed whitespace-pre-wrap">
+            {customer.notes}
+          </p>
+        ) : (
+          <p className="text-base text-muted-foreground">Sem observações.</p>
+        )}
+      </Section>
+
+      <div className="flex flex-wrap gap-2 px-5 py-4 sm:px-6">
+        <Button onClick={onEdit}>Editar cadastro</Button>
+        <Button
+          variant="outline"
+          loading={setActive.isPending}
+          onClick={() => setActive.mutate(!customer.is_active)}
+        >
+          {customer.is_active ? "Inativar paciente" : "Reativar paciente"}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3 border-b border-border px-5 py-5 sm:px-6">
+      <h2 className="text-lg font-bold tracking-tight">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function NoPlan({ onEdit }: { onEdit: () => void }) {
+  return (
+    <>
+      Nenhum plano de cobrança.{" "}
+      <button
+        type="button"
+        className="font-semibold text-primary underline underline-offset-4 hover:no-underline"
+        onClick={onEdit}
+      >
+        Definir plano
+      </button>
+    </>
+  );
+}
+
+function NotInformed() {
+  return <span className="font-normal text-muted-foreground">Não informado</span>;
+}
+
+function ContactLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      className="underline decoration-border underline-offset-4 wrap-anywhere hover:decoration-current"
+    >
+      {children}
+    </a>
   );
 }
 
@@ -237,7 +268,7 @@ function BackLink() {
   return (
     <Link
       to="/customers"
-      className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+      className="inline-flex min-h-11 items-center gap-1.5 text-muted-foreground hover:text-foreground md:min-h-0"
     >
       <ArrowLeft className="size-4" />
       Pacientes
@@ -248,31 +279,8 @@ function BackLink() {
 function InfoItem({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="space-y-0.5">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="font-medium text-foreground">{children}</dd>
-    </div>
-  );
-}
-
-function ContactRow({
-  icon,
-  href,
-  children,
-}: {
-  icon: ReactNode;
-  href?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex items-center gap-2 text-muted-foreground">
-      {icon}
-      {href ? (
-        <a href={href} className="min-w-0 truncate text-foreground hover:underline">
-          {children}
-        </a>
-      ) : (
-        <span>Não informado</span>
-      )}
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-base font-medium">{children}</dd>
     </div>
   );
 }

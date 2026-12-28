@@ -98,9 +98,9 @@ export function CustomersPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Pacientes</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Gerencie o cadastro de pacientes, valores de sessão e planos de pagamento.
+          <h1 className="text-3xl leading-tight font-bold tracking-tight">Pacientes</h1>
+          <p className="mt-1 text-base text-muted-foreground">
+            Contatos, valores de sessão e planos de cobrança.
           </p>
         </div>
 
@@ -213,7 +213,7 @@ export function CustomersPage() {
                         </div>
                         <p className="truncate text-xs text-muted-foreground">
                           {customer.billingPlan
-                            ? `${BILLING_TYPE_LABELS[customer.billingPlan.type] ?? customer.billingPlan.type} · ${describeBillingPlan(customer.billingPlan)}`
+                            ? `${BILLING_TYPE_LABELS[customer.billingPlan.type] ?? customer.billingPlan.type}, ${describeBillingPlan(customer.billingPlan)}`
                             : customer.email ?? "Sem plano de cobrança"}
                         </p>
                       </div>
