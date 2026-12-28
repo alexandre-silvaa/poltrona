@@ -33,7 +33,7 @@ export function PaymentRowActions({
         <Button
           variant="outline"
           size="sm"
-          className={cn(!alwaysShowButton && "hidden lg:inline-flex")}
+          className={cn(!alwaysShowButton && "hidden xl:inline-flex")}
           onClick={() => onAction("markAsPaid", payment)}
         >
           Registrar pagamento
@@ -52,7 +52,7 @@ export function PaymentRowActions({
             </Button>
           }
         />
-        <DropdownMenuContent align="end" className="min-w-44">
+        <DropdownMenuContent align="end" className="min-w-56">
           {isOpen ? (
             <>
               <DropdownMenuItem onClick={() => onAction("markAsPaid", payment)}>

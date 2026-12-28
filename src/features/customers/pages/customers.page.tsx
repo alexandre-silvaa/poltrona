@@ -195,13 +195,13 @@ export function CustomersPage() {
             />
           ) : (
             <>
-              {/* Mobile: lista de cards */}
-              <ul className="divide-y divide-border md:hidden">
+              {/* Telas estreitas: lista. O menu lateral já ocupa espaço no tablet. */}
+              <ul className="divide-y divide-border lg:hidden">
                 {customers.map((customer) => (
                   <li key={customer.id} className="flex items-center gap-3 p-4">
                     <Link
                       to={`/customers/${customer.id}`}
-                      className="flex min-w-0 flex-1 items-center gap-3"
+                      className="-my-3 flex min-w-0 flex-1 items-center gap-3 py-3"
                     >
                       <CustomerAvatar name={customer.name} />
                       <div className="min-w-0 flex-1">
@@ -213,7 +213,7 @@ export function CustomersPage() {
                         </div>
                         <p className="truncate text-xs text-muted-foreground">
                           {customer.billingPlan
-                            ? `${BILLING_TYPE_LABELS[customer.billingPlan.type] ?? customer.billingPlan.type}, ${describeBillingPlan(customer.billingPlan)}`
+                            ? describeBillingPlan(customer.billingPlan)
                             : customer.email ?? "Sem plano de cobrança"}
                         </p>
                       </div>
@@ -230,13 +230,13 @@ export function CustomersPage() {
                 ))}
               </ul>
 
-              {/* Desktop: tabela */}
-              <div className="hidden md:block">
+              {/* Telas largas: tabela */}
+              <div className="hidden lg:block">
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/40 hover:bg-muted/40">
                       <TableHead className="pl-4">Paciente</TableHead>
-                      <TableHead>Contato</TableHead>
+                      <TableHead className="hidden xl:table-cell">Contato</TableHead>
                       <TableHead>Plano</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="pr-4 text-right">
@@ -271,7 +271,7 @@ export function CustomersPage() {
                           </div>
                         </TableCell>
 
-                        <TableCell>
+                        <TableCell className="hidden xl:table-cell">
                           <div className="space-y-0.5 text-xs text-muted-foreground">
                             {customer.email && (
                               <div className="flex items-center gap-1.5">
