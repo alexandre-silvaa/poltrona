@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Plus, RotateCw, Search, Sparkles, X } from "lucide-react";
+import { Plus, RotateCw, Search, X } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
@@ -12,7 +12,7 @@ import { ListPagination } from "@/shared/components/list-pagination/list-paginat
 import { PAYMENT_STATUS_LABELS } from "../constants/payment.labels";
 import { GeneratePaymentsDialog } from "../components/generate-payments-dialog";
 import { PaymentFormDialog } from "../components/payment-form-dialog";
-import { PaymentSummaryCards } from "../components/payment-summary-cards";
+import { PaymentMonthPanel } from "../components/payment-month-panel";
 import { PaymentsList } from "../components/payments-list";
 import { usePayments } from "../hooks/use-payments";
 import type { PaymentDisplayStatus } from "../types/payment.types";
@@ -67,16 +67,13 @@ export function PaymentsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Cobranças e pagamentos
-          </h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
+          <h1 className="text-3xl leading-tight font-bold tracking-tight">Pagamentos</h1>
+          <p className="mt-1 text-base text-muted-foreground">
             Acompanhe vencimentos, registre pagamentos e cancele cobranças.
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button variant="outline" onClick={() => setIsGenerateOpen(true)}>
-            <Sparkles className="size-4" />
+          <Button variant="outline" className="bg-card" onClick={() => setIsGenerateOpen(true)}>
             Gerar cobranças do mês
           </Button>
           <Button onClick={() => setIsCreateOpen(true)}>
@@ -86,7 +83,7 @@ export function PaymentsPage() {
         </div>
       </div>
 
-      <PaymentSummaryCards />
+      <PaymentMonthPanel />
 
       <Card className="gap-0 py-0">
         {/* Filtros */}

@@ -40,7 +40,7 @@ export function MarkAsPaidDialog({ payment, onOpenChange }: MarkAsPaidDialogProp
           <DialogTitle>Registrar pagamento</DialogTitle>
           <DialogDescription>
             {payment &&
-              `${payment.customer?.name ?? "Paciente"} · ${formatCurrency(payment.amount)}`}
+              `${payment.customer?.name ?? "Paciente"}, ${formatCurrency(payment.amount)}`}
           </DialogDescription>
         </DialogHeader>
         {payment && (
@@ -120,7 +120,7 @@ function MarkAsPaidForm({ payment, onDone }: { payment: Payment; onDone: () => v
           Cancelar
         </Button>
         <Button type="submit" loading={markAsPaid.isPending}>
-          Confirmar pagamento
+          Registrar pagamento
         </Button>
       </div>
     </form>
