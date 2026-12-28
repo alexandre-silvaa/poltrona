@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource-variable/literata";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -36,9 +37,16 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
 
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-now: var(--now);
+
   --radius-app: var(--radius);
 
-  --font-sans: 'Inter Variable', sans-serif;
+  --font-sans: 'Instrument Sans Variable', sans-serif;
+
+  /* Textos longos: observações, evoluções e recibos. */
+  --font-serif: 'Literata Variable', Georgia, serif;
 
   --font-heading: var(--font-sans);
 
@@ -94,51 +102,52 @@
 ======================================== */
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.19 0.015 210);
+  --background: #eef3ec;
+  --foreground: #1e2a22;
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.19 0.015 210);
+  --card: #ffffff;
+  --card-foreground: #1e2a22;
+  --popover: #ffffff;
+  --popover-foreground: #1e2a22;
 
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.19 0.015 210);
+  --primary: #2f4b3a;
+  --primary-foreground: #ffffff;
+  --secondary: #e3ebe1;
+  --secondary-foreground: #1e2a22;
 
-  /* Teal — contraste AA com texto branco */
-  --primary: oklch(0.5 0.09 190);
-  --primary-foreground: oklch(0.99 0.005 190);
+  --muted: #e3ebe1;
+  --muted-foreground: #526157;
+  --accent: #e3ebe1;
+  --accent-foreground: #1e2a22;
 
-  --secondary: oklch(0.96 0.012 190);
-  --secondary-foreground: oklch(0.3 0.04 195);
+  --border: #d3ddd1;
+  --input: #82958a;
+  --ring: #2f4b3a;
 
-  --muted: oklch(0.965 0.006 200);
-  --muted-foreground: oklch(0.5 0.015 210);
+  --success: #25603c;
+  --warning: #7a5600;
+  --danger: #9c3327;
+  --destructive: #9c3327;
 
-  --accent: oklch(0.95 0.025 185);
-  --accent-foreground: oklch(0.34 0.06 190);
+  /* Avisos e o que está acontecendo agora. */
+  --highlight: #fbefcf;
+  --highlight-foreground: #634500;
+  --now: #f0b93a;
 
-  --border: oklch(0.915 0.008 200);
-  --input: oklch(0.9 0.01 200);
-  --ring: oklch(0.6 0.09 190);
+  --chart-1: #2f4b3a;
+  --chart-2: #b9cbbb;
+  --chart-3: #f0b93a;
+  --chart-4: #9c3327;
+  --chart-5: #526157;
 
-  --success: #16a34a;
-  --warning: #d97706;
-  --danger: #dc2626;
-  --destructive: oklch(0.577 0.245 27.325);
-
-  --chart-1: oklch(0.55 0.09 190);
-  --chart-2: oklch(0.68 0.1 165);
-  --chart-3: oklch(0.6 0.12 250);
-  --chart-4: oklch(0.75 0.13 75);
-  --chart-5: oklch(0.6 0.15 20);
-
-  --sidebar: oklch(0.98 0.006 190);
-  --sidebar-foreground: oklch(0.22 0.015 210);
-  --sidebar-primary: oklch(0.5 0.09 190);
-  --sidebar-primary-foreground: oklch(0.99 0.005 190);
-  --sidebar-accent: oklch(0.94 0.025 185);
-  --sidebar-accent-foreground: oklch(0.32 0.06 190);
-  --sidebar-border: oklch(0.915 0.01 195);
-  --sidebar-ring: oklch(0.6 0.09 190);
+  --sidebar: #2f4b3a;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #2f4b3a;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #2f4b3a;
+  --sidebar-border: #4a6756;
+  --sidebar-ring: #f0b93a;
 
   --radius: 0.625rem;
 
@@ -155,50 +164,52 @@
 ======================================== */
 
 .dark {
-  --background: oklch(0.16 0.01 210);
-  --foreground: oklch(0.97 0.005 200);
+  --background: #141b16;
+  --foreground: #eaf1e8;
 
-  --card: oklch(0.2 0.012 210);
-  --card-foreground: oklch(0.97 0.005 200);
+  --card: #1c2620;
+  --card-foreground: #eaf1e8;
+  --popover: #1c2620;
+  --popover-foreground: #eaf1e8;
 
-  --popover: oklch(0.2 0.012 210);
-  --popover-foreground: oklch(0.97 0.005 200);
+  --primary: #a8cdb3;
+  --primary-foreground: #12201a;
+  --secondary: #28342c;
+  --secondary-foreground: #eaf1e8;
 
-  --primary: oklch(0.72 0.11 185);
-  --primary-foreground: oklch(0.18 0.03 200);
+  --muted: #28342c;
+  --muted-foreground: #a3b4a7;
+  --accent: #28342c;
+  --accent-foreground: #eaf1e8;
 
-  --secondary: oklch(0.26 0.015 210);
-  --secondary-foreground: oklch(0.97 0.005 200);
+  --border: #324036;
+  --input: #6f8276;
+  --ring: #a8cdb3;
 
-  --muted: oklch(0.26 0.012 210);
-  --muted-foreground: oklch(0.7 0.015 210);
+  --success: #86cfa0;
+  --warning: #f0b93a;
+  --danger: #f0998c;
+  --destructive: #f0998c;
 
-  --accent: oklch(0.3 0.04 190);
-  --accent-foreground: oklch(0.95 0.02 185);
+  /* Avisos e o que está acontecendo agora. */
+  --highlight: #4a3a10;
+  --highlight-foreground: #fbe3a6;
+  --now: #f0b93a;
 
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.6 0.09 188);
+  --chart-1: #a8cdb3;
+  --chart-2: #4e6b59;
+  --chart-3: #f0b93a;
+  --chart-4: #f0998c;
+  --chart-5: #a3b4a7;
 
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --danger: #ef4444;
-  --destructive: oklch(0.704 0.191 22.216);
-
-  --chart-1: oklch(0.72 0.11 185);
-  --chart-2: oklch(0.75 0.11 160);
-  --chart-3: oklch(0.7 0.12 250);
-  --chart-4: oklch(0.8 0.13 80);
-  --chart-5: oklch(0.7 0.15 20);
-
-  --sidebar: oklch(0.18 0.012 210);
-  --sidebar-foreground: oklch(0.97 0.005 200);
-  --sidebar-primary: oklch(0.72 0.11 185);
-  --sidebar-primary-foreground: oklch(0.18 0.03 200);
-  --sidebar-accent: oklch(0.27 0.03 195);
-  --sidebar-accent-foreground: oklch(0.97 0.005 200);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.6 0.09 188);
+  --sidebar: #1a2a20;
+  --sidebar-foreground: #eaf1e8;
+  --sidebar-primary: #a8cdb3;
+  --sidebar-primary-foreground: #12201a;
+  --sidebar-accent: #a8cdb3;
+  --sidebar-accent-foreground: #12201a;
+  --sidebar-border: #324036;
+  --sidebar-ring: #f0b93a;
 
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
 }
