@@ -34,8 +34,6 @@ O repositório também tem um assistente de IA para relatórios de sessão, **de
 
 Os testes cobrem repetição da geração, mês curto (dia 31 em fevereiro), divisão de centavos, resumo financeiro e isolamento entre contas.
 
-**Falha conhecida**, registrada em `tests/db/isolation.test.ts`: a regra do banco confere o dono do paciente, mas não o do plano, ao criar uma cobrança.
-
 ## Como o código se organiza
 
 React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hook Form com Yup, e Supabase (PostgreSQL e autenticação).

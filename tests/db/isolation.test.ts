@@ -79,9 +79,7 @@ describe("isolamento entre usuários", () => {
     ).rejects.toThrow("permission denied");
   });
 
-  // Falha conhecida: a policy confere o paciente, mas não o plano. Quem souber o id do plano
-  // de outra conta ocupa a posição do mês e impede a cobrança verdadeira de ser gerada.
-  it.fails("não usa plano de outra conta numa cobrança", async () => {
+  it("não usa plano de outra conta numa cobrança", async () => {
     const own = await saveCustomer(db, BIA);
     await expect(
       queryAs(
@@ -93,5 +91,24 @@ describe("isolamento entre usuários", () => {
         [own.customerId, planId],
       ),
     ).rejects.toThrow("row-level security");
+  });
+
+  it("não troca o plano de uma cobrança pelo de outra conta", async () => {
+    const own = await saveCustomer(db, BIA);
+    await generate(db, BIA, own.planId, "2026-06-01");
+    await expect(
+      queryAs(db, BIA, "update public.payments set billing_plan_id = $1 where billing_plan_id = $2", [
+        planId,
+        own.planId,
+      ]),
+    ).rejects.toThrow("row-level security");
+  });
+
+  it("aceita cobrança avulsa e cobrança do próprio plano", async () => {
+    const own = await saveCustomer(db, BIA);
+    const insert = `insert into public.payments (customer_id, billing_plan_id, amount, due_date)
+                    values ($1, $2, 1, '2026-07-01') returning id`;
+    expect(await queryAs(db, BIA, insert, [own.customerId, null])).toHaveLength(1);
+    expect(await queryAs(db, BIA, insert, [own.customerId, own.planId])).toHaveLength(1);
   });
 });
