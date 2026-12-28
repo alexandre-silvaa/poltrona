@@ -5,12 +5,12 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  SidebarTrigger,
   useSidebar,
 } from "@/shared/components/ui/sidebar";
 import {
@@ -24,23 +24,26 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
+import { BrandMark } from "@/shared/components/brand/brand-mark";
 import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
 import { useAuth } from "@/app/providers/auth.provider";
 import { useTheme } from "@/app/providers/theme.provider";
+import { config } from "@/shared/config/config";
+import { isDemo } from "@/shared/demo/demo-mode";
+import { cn } from "@/shared/lib/utils";
 import {
   ChevronsUpDown,
   CreditCard,
-  LayoutDashboard,
   Laptop,
   LogOut,
   Moon,
-  Sparkles,
   Sun,
+  SunMedium,
   Users,
 } from "lucide-react";
 
 const NAV_ITEMS = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
+  { title: "Hoje", url: "/", icon: SunMedium },
   { title: "Pacientes", url: "/customers", icon: Users },
   { title: "Pagamentos", url: "/payments", icon: CreditCard },
 ];
@@ -84,50 +87,51 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar variant="inset" collapsible="icon">
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              size="lg"
-              tooltip="Psi Payments"
-              render={
-                <Link to="/" onClick={closeOnMobile}>
-                  <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                    <Sparkles className="size-4" />
-                  </div>
-                  <div className="grid flex-1 text-left leading-tight">
-                    <span className="truncate text-sm font-semibold">Psi Payments</span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      Gestão & cobranças
-                    </span>
-                  </div>
-                </Link>
-              }
-            />
-          </SidebarMenuItem>
-        </SidebarMenu>
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="flex-row items-center justify-between p-3 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:p-2">
+        <Link
+          to="/"
+          onClick={closeOnMobile}
+          className="flex min-h-11 items-center gap-2.5 rounded-md px-1 text-xl font-bold outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+        >
+          <BrandMark className="size-8 shrink-0" />
+          <span className="group-data-[collapsible=icon]:sr-only">{config.appName}</span>
+        </Link>
+        <SidebarTrigger
+          aria-label="Recolher ou abrir o menu"
+          className="hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground max-md:hidden"
+        />
       </SidebarHeader>
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Menu</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
-              {NAV_ITEMS.map((item) => (
-                <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton
-                    isActive={isRouteActive(location.pathname, item.url)}
-                    tooltip={item.title}
-                    render={
-                      <Link to={item.url} onClick={closeOnMobile}>
-                        <item.icon />
-                        <span>{item.title}</span>
-                      </Link>
-                    }
-                  />
-                </SidebarMenuItem>
-              ))}
+            <SidebarMenu className="gap-1">
+              {NAV_ITEMS.map((item) => {
+                const isActive = isRouteActive(location.pathname, item.url);
+                return (
+                  <SidebarMenuItem key={item.url}>
+                    <SidebarMenuButton
+                      isActive={isActive}
+                      tooltip={item.title}
+                      className={cn(
+                        "h-11 px-3 text-base data-active:font-semibold",
+                        !isActive && "hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground",
+                      )}
+                      render={
+                        <Link
+                          to={item.url}
+                          onClick={closeOnMobile}
+                          aria-current={isActive ? "page" : undefined}
+                        >
+                          <item.icon />
+                          <span>{item.title}</span>
+                        </Link>
+                      }
+                    />
+                  </SidebarMenuItem>
+                );
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -141,17 +145,17 @@ export function AppSidebar() {
                 render={
                   <SidebarMenuButton
                     size="lg"
-                    className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground"
+                    className="hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground"
                   >
                     <Avatar className="size-8 rounded-lg">
-                      <AvatarFallback className="rounded-lg bg-primary/10 text-xs font-semibold text-primary">
+                      <AvatarFallback className="rounded-lg bg-sidebar-foreground/15 text-xs font-semibold text-current">
                         {initials}
                       </AvatarFallback>
                     </Avatar>
                     <div className="grid flex-1 text-left text-sm leading-tight">
                       <span className="truncate font-medium">{displayName}</span>
                       {metadataName && user?.email && (
-                        <span className="truncate text-xs text-muted-foreground">
+                        <span className="truncate text-xs opacity-85">
                           {user.email}
                         </span>
                       )}
@@ -189,7 +193,7 @@ export function AppSidebar() {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onClick={() => signOut()}>
                   <LogOut />
-                  Sair da conta
+                  {isDemo ? "Sair da demonstração" : "Sair da conta"}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
