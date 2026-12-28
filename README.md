@@ -1,323 +1,113 @@
-# Psi Payments
+# Poltrona
 
-Aplicação web para controle de clientes e pagamentos. Também é um projeto de estudo de arquitetura frontend organizada, baseada em features e com abstrações criadas somente quando resolvem necessidades concretas.
+[![CI](https://github.com/alexandre-silvaa/psi-payments/actions/workflows/ci.yml/badge.svg)](https://github.com/alexandre-silvaa/psi-payments/actions/workflows/ci.yml)
 
-## Estado do projeto
+Controle de pacientes e pagamentos para quem atende por conta própria: psicanalistas, psicólogos e terapeutas.
 
-### Implementado
+Quem atende sozinho costuma controlar pagamentos em planilha ou caderno, e perde de vista três respostas simples: **quem já pagou, quem está devendo e quanto entrou no mês**. O Poltrona responde às três na primeira tela.
 
-- Autenticação com Supabase Auth (login, cadastro com senha forte, logout, sessão persistida, rotas protegidas).
-- Layout com sidebar responsiva, tema `light`/`dark`/`system` e paleta teal.
-- **Pacientes** (`/customers`, `/customers/:id`): listagem paginada com filtros server-side, cadastro/edição com plano de cobrança (transação via RPC `save_customer_with_billing_plan`), inativação e página de detalhes.
-- **Pagamentos** (`/payments`): listagem paginada com filtros (paciente, status, vencimento), cadastro manual, dar baixa, cancelar, reabrir. `OVERDUE` é derivado (pendente + vencido), não armazenado.
-- **Geração de cobranças** a partir dos planos (RPC `generate_month_payments` / `generate_plan_payments`), idempotente por `(billing_plan_id, reference_month, sequence)`.
-- **Dashboard** (`/`) com totais calculados no banco (RPC `get_payment_summary`), pacientes ativos, atrasados e próximos vencimentos.
-- **Assistente com IA por paciente** (código pronto, **desligado**): áudio da sessão → transcrição → rascunho de relatório estruturado → revisão; perguntas sobre o histórico. Ativação descrita em "Assistente com IA".
-- RLS por `owner_id` em todas as tabelas; migrations em `supabase/migrations`.
+**Ver sem criar conta:** https://psi-payments.vercel.app/demo (pacientes inventados)
 
-### Planejado
+![Tela Hoje, com o que entrou no mês, o que está em atraso e os próximos vencimentos](docs/imagens/hoje.png)
 
-- Política de retenção/exclusão automática dos áudios após transcrição.
-- Escolha definitiva do provedor de transcrição.
-
-## Assistente com IA (Edge Functions)
-
-> **Desligado.** Para ativar: mover `supabase/pending/20261129200000_session_reports_ai.sql` para `supabase/migrations/`, rodar `npx supabase db push`, configurar os secrets abaixo, publicar as funções e mudar `features.aiReports` para `true` em `src/shared/config/config.ts`.
-
-Fluxo: `Componente → Hook → Repository → supabase.functions.invoke → Edge Function → (STT, Claude) → Supabase (RLS)`.
-
-- `supabase/functions/process-session-audio`: baixa o áudio do bucket privado `session-audio`, transcreve e gera o rascunho em `session_reports`.
-- `supabase/functions/ask-patient-history`: responde perguntas com base nos relatórios do paciente (histórico em prompt cache).
-- As funções usam o JWT do usuário (nunca service role): RLS vale também nelas.
-- Nome, e-mail e telefone do paciente não são enviados aos provedores de IA.
-
-Secrets (`npx supabase secrets set NOME=valor`):
-
-| Secret | Uso |
+| Pagamentos de um paciente | No celular, tema escuro |
 | --- | --- |
-| `ANTHROPIC_API_KEY` | Estruturação do relatório e perguntas (modelo `claude-opus-5-5`). |
-| `TRANSCRIPTION_API_KEY` | Provedor de transcrição (formato OpenAI `/audio/transcriptions`). |
-| `TRANSCRIPTION_API_URL` | Opcional. Padrão OpenAI; Groq: `https://api.groq.com/openai/v1/audio/transcriptions`. |
-| `TRANSCRIPTION_MODEL` | Opcional. Padrão `gpt-4o-transcribe`; Groq: `whisper-large-v3`. |
+| ![Página de um paciente com o plano em uma frase e o histórico de pagamentos](docs/imagens/paciente.png) | <img src="docs/imagens/celular.png" alt="Tela Hoje no celular, no tema escuro" width="260"> |
 
-Deploy das funções: `npx supabase functions deploy process-session-audio ask-patient-history`.
+## O que faz
 
-## Stack
+- **Pacientes:** cadastro com plano de cobrança (pacote mensal ou sessão avulsa), busca, filtros e inativação sem perder o histórico.
+- **Cobranças:** gera as do mês a partir dos planos, registra pagamento, cancela e reabre.
+- **Hoje:** recebido no mês, a receber, em atraso e próximos vencimentos, com o registro do pagamento ali mesmo.
+- **Demonstração:** o sistema inteiro com dados inventados, sem login.
+- **Conta:** login com senha forte, tema claro e escuro.
 
-- React 19, React DOM, TypeScript 6, Vite 8 e npm.
-- Tailwind CSS v4.
-- shadcn/ui com Base UI, preset Base Vega, CSS variables e Lucide React.
-- React Router e TanStack Query.
-- Supabase e Supabase Auth (integração planejada).
-- React Hook Form, Yup e `@hookform/resolvers`.
-- date-fns e Sonner.
+O repositório também tem um assistente de IA para relatórios de sessão, **desligado**. Veja [Assistente de IA](#assistente-de-ia-desligado).
 
-Formulários usam Yup. Zod não faz parte da arquitetura.
+## Decisões que valem explicar
 
-## Requisitos
+| Decisão | Por quê |
+| --- | --- |
+| A geração de cobranças fica no banco e pode ser repetida | Um índice único por plano, mês e posição impede duplicar, mesmo com dois cliques ou duas abas. Cobrança cancelada não volta sozinha. |
+| "Atrasado" não é gravado | É calculado a partir do vencimento. Não depende de rotina diária e nunca fica desatualizado. |
+| O isolamento entre contas é do banco (RLS) | O navegador não é barreira de segurança. Mesmo chamando a API direto, uma conta não lê nem altera os dados de outra. |
+| Paciente e plano são salvos na mesma transação | Não sobra paciente sem plano se algo falhar no meio. |
+| Nada financeiro é apagado | Cobrança é cancelada e paciente é inativado, para preservar o histórico. |
+| Paginação e filtros no servidor | A tela não carrega tudo para filtrar no navegador. |
+| A demonstração usa as telas de verdade | Só a origem dos dados muda: em vez do Supabase, a memória da aba. Ninguém vê um protótipo, e nada do que a pessoa digita sai do navegador. |
 
-- Node.js `^20.19.0` ou `>=22.12.0`, conforme requisito do Vite instalado.
-- npm.
+## Testes
 
-O projeto ainda não define `engines` no `package.json`.
+`npm test` sobe um PostgreSQL em memória ([PGlite](https://pglite.dev)), aplica as **migrations reais** e testa como usuário comum, com o RLS valendo. Não precisa de Docker nem de conta no Supabase.
 
-## Instalação e execução
+Os testes cobrem repetição da geração, mês curto (dia 31 em fevereiro), divisão de centavos, resumo financeiro e isolamento entre contas.
+
+A demonstração precisa repetir em TypeScript a regra que gera cobranças no banco. Um **teste de paridade** roda as duas com os mesmos planos e falha se derem resultados diferentes. Outro teste mede o contraste das cores nos dois temas, pela regra da WCAG.
+
+## Como o código se organiza
+
+React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hook Form com Yup, e Supabase (PostgreSQL e autenticação).
+
+```text
+src/
+├── app/         providers e rotas
+├── features/    auth, customers, dashboard, demo, payments, session-reports
+└── shared/      componentes, hooks e infraestrutura sem regra de negócio
+supabase/
+├── migrations/  regras de acesso e funções do banco
+├── pending/     migration do assistente de IA, ainda não aplicada
+└── functions/   Edge Functions do assistente de IA
+tests/
+├── db/          regras do banco e paridade da demonstração
+└── styles/      contraste das cores
+```
+
+Cada tela segue o mesmo caminho: `página → hook → TanStack Query → repository → Supabase`. Páginas e componentes nunca falam direto com o Supabase. As convenções completas estão em [AGENTS.md](AGENTS.md).
+
+## Rodar no seu computador
+
+Precisa de Node.js 22.13 ou mais novo e de um projeto no Supabase.
 
 ```bash
 npm install
+cp .env.example .env   # preencha com os dados do seu projeto
 npm run dev
 ```
 
-Build e preview:
+> As tabelas principais (`profiles`, `customers`, `billing_plans` e `payments`) foram criadas pelo painel do Supabase e ainda não têm migration. A estrutura usada nos testes está em `tests/db/base-schema.sql`.
 
-```bash
-npm run build
-npm run preview
-```
+| Comando | O que faz |
+| --- | --- |
+| `npm run dev` | servidor de desenvolvimento |
+| `npm test` | testes |
+| `npm run lint` | ESLint |
+| `npm run build` | typecheck e build |
 
-## Scripts existentes
+## O que vem depois
 
-| Script | Comando | Finalidade |
-| --- | --- | --- |
-| `dev` | `vite` | Servidor de desenvolvimento. |
-| `build` | `tsc -b && vite build` | Verifica TypeScript e gera o build. |
-| `lint` | `eslint .` | Executa ESLint. |
-| `preview` | `vite preview` | Serve localmente o build. |
+Planejado, ainda não existe:
 
-Não há script de testes configurado.
+1. **Cofre:** nome, contato e anotações cifrados no navegador, antes de ir para o banco. Hoje os dados são protegidos por login e isolamento entre contas, **sem** criptografia de ponta a ponta.
+2. **Evolução das sessões**, com texto formatado.
+3. **Recibos** em PDF e DOCX, inclusive com responsável.
+4. **Agenda** da semana.
 
-## Estrutura
+O desenho completo está em [docs/superpowers/specs](docs/superpowers/specs/2026-12-28-poltrona-design.md).
 
-Estrutura atual:
+## Assistente de IA (desligado)
 
-```text
-src/
-├── app/
-│   ├── providers/
-│   ├── routes/
-│   └── app.tsx
-├── components/ui/                 # caminho legado atual
-├── lib/                           # caminho legado atual
-├── shared/
-│   ├── @types/
-│   ├── assets/
-│   ├── components/
-│   ├── hooks/
-│   ├── infrastructure/supabase/
-│   └── styles/index.css
-└── main.tsx
-```
+O fluxo é: áudio da sessão, transcrição, rascunho de relatório e revisão pela profissional. Também responde perguntas sobre o histórico do paciente. As funções usam o login da pessoa, nunca a chave de serviço, e não enviam nome, e-mail nem telefone do paciente.
 
-Estrutura-alvo, criada conforme a necessidade:
+Para ativar:
 
-```text
-src/
-├── app/
-│   ├── providers/
-│   ├── routes/
-│   ├── layouts/
-│   └── app.tsx
-├── features/
-│   ├── auth/
-│   ├── customers/
-│   ├── payments/
-│   └── dashboard/
-├── shared/
-│   ├── components/ui/
-│   ├── hooks/
-│   ├── infrastructure/
-│   ├── lib/
-│   ├── styles/
-│   ├── types/
-│   └── utils/
-└── main.tsx
-```
+1. Mova `supabase/pending/20261129200000_session_reports_ai.sql` para `supabase/migrations/` e rode `npx supabase db push`.
+2. Configure os segredos com `npx supabase secrets set NOME=valor`:
 
-`src/features` ainda não existe. A árvore é direção arquitetural, não exigência para criar pastas vazias.
+   | Segredo | Uso |
+   | --- | --- |
+   | `ANTHROPIC_API_KEY` | relatório e perguntas |
+   | `TRANSCRIPTION_API_KEY` | transcrição (formato OpenAI `/audio/transcriptions`) |
+   | `TRANSCRIPTION_API_URL` e `TRANSCRIPTION_MODEL` | opcionais, para usar outro provedor |
 
-## Arquitetura
-
-Organização por features e separação pragmática:
-
-```text
-Page / Component
-        ↓
-Hook da feature
-        ↓
-TanStack Query
-        ↓
-Repository
-        ↓
-Supabase
-```
-
-Use Case entra somente com regra complexa ou orquestração real:
-
-```text
-Page / Component → Hook → Use Case → Repository → Supabase
-```
-
-CRUD simples não ganha Use Case. Facades, Adapters e camadas equivalentes não são padrão.
-
-`src/app` concentra providers, rotas, layouts globais e composição. Código de domínio fica nas features. O bootstrap segue:
-
-```text
-main.tsx → App → AppProvider → AppRoutes
-```
-
-Cada feature concentra, quando necessários, `components`, `pages`, `hooks`, `repositories`, `schemas` e `types`. `shared` recebe apenas recursos realmente genéricos; dois usos não tornam automaticamente um módulo compartilhado.
-
-## Fluxo de uma query
-
-1. Page/component chama um hook da feature.
-2. O hook usa TanStack Query e define a `queryKey`.
-3. A `queryFn` chama o repository.
-4. O repository usa o client compartilhado do Supabase.
-5. TanStack Query mantém cache, loading, erro, refetch e sincronização.
-
-`useAppQuery` existe para queries simples. Defaults globais pertencem preferencialmente ao `QueryProvider`; o hook não substitui TanStack Query.
-
-## Query paginada
-
-Paginação administrativa é tradicional e server-side:
-
-```text
-UI → usePaginatedQuery → hook da feature → repository → Supabase
-```
-
-```ts
-type PaginationParams<TFilters> = {
-  page: number;
-  pageSize: number;
-  filters: TFilters;
-};
-
-type PaginatedResponse<TData> = {
-  data: TData[];
-  pagination: {
-    page: number;
-    pageSize: number;
-    total: number;
-    totalPages: number;
-  };
-};
-```
-
-`usePaginatedQuery` controla página, `pageSize`, filtros, navegação, reset, atualização parcial, refetch e estados da query. Filtro ou `pageSize` alterado → página 1. A chave efetiva inclui:
-
-```ts
-["customers", { page, pageSize, filters }]
-```
-
-Filtros devem chegar ao Supabase. Não carregue todos os registros para filtrar/paginar no navegador. Não use `useInfiniteQuery` nessas listagens.
-
-## Repository Pattern e Supabase
-
-Repositories isolam a origem dos dados, por exemplo `customerRepository.findMany(params)`. Pages/components não executam `supabase.from(...)`.
-
-O client compartilhado fica em `src/shared/infrastructure/supabase/supabase.client.ts`. O arquivo existe, mas está vazio; configuração, ambiente e repositories ainda serão implementados.
-
-Supabase fornecerá PostgreSQL e autenticação; Storage poderá ser adotado se necessário. O frontend não é fronteira de segurança. Tabelas devem usar RLS e policies compatíveis com o acesso. Nunca exponha service role key no frontend.
-
-## TanStack Query
-
-O `QueryProvider` atual define:
-
-- `staleTime`: 1 minuto.
-- `retry`: 1.
-- `refetchOnWindowFocus`: `false`.
-
-Estado remoto usa TanStack Query; estado local simples permanece no React. Redux, Zustand ou outro estado global só entra com necessidade concreta.
-
-Tratamento via `QueryCache`, `MutationCache` e Sonner está planejado. Quando existir, mensagens globais não devem ser repetidas em cada hook; erros contextuais podem ser tratados localmente.
-
-## Tema
-
-`ThemeProvider` suporta `light`, `dark` e `system`, persiste `app-theme`, acompanha `prefers-color-scheme` em `system` e alterna `.dark` no `<html>`.
-
-Tokens ficam em `src/shared/styles/index.css`. Prefira `bg-background`, `text-foreground`, `border-border`, `text-muted-foreground`, `text-success`, `text-warning` e `text-danger` a cores hardcoded.
-
-## Auth Provider
-
-O provider atual expõe `user`, `isAuthenticated` e `setUser`, somente em memória. Login/logout, restauração de sessão, listener do Supabase Auth e rotas protegidas ainda são planejados. Não o trate como autenticação pronta para produção.
-
-## Formulários
-
-Use React Hook Form, Yup e `@hookform/resolvers/yup`. Schemas específicos ficam na feature:
-
-```text
-src/features/customers/schemas/customer-form.schema.ts
-```
-
-Schemas validam entrada/UX. Regras reais de negócio não devem existir somente no formulário. Não use Zod.
-
-## shadcn/ui
-
-`components.json` usa Base UI, `base-vega`, Lucide, Tailwind CSS v4 e CSS variables. Aliases:
-
-```json
-{
-  "components": "@/shared/components",
-  "utils": "@/shared/lib/utils",
-  "ui": "@/shared/components/ui",
-  "lib": "@/shared/lib",
-  "hooks": "@/shared/hooks"
-}
-```
-
-Adicionar componente com o CLI instalado:
-
-```bash
-npm exec shadcn -- add input
-```
-
-Destino configurado: `src/shared/components/ui`. Revise o diff. `Button` e `cn` atuais ainda estão em caminhos legados; não amplie a divergência. Componentes de domínio, como `customer-table.tsx`, ficam na feature e compõem primitivas compartilhadas.
-
-## Imports e TypeScript
-
-`@/*` aponta para `src/*` no TypeScript e Vite. Prefira imports absolutos e evite caminhos relativos longos.
-
-O projeto adota disciplina de TypeScript estrito, tipos públicos explícitos e ausência de `any`. A configuração atual possui checks de unused/fallthrough, mas ainda não declara `strict: true`; ativá-lo é passo futuro e exige validação do código existente.
-
-## Como criar uma feature
-
-1. Crie `src/features/<feature>` ao iniciar a implementação.
-2. Adicione somente subpastas necessárias.
-3. Defina contratos próximos da feature.
-4. Implemente repository sem expor Supabase à UI.
-5. Crie hooks de query/mutation sobre o repository.
-6. Componha UI com primitivas de `shared`.
-7. Registre a rota em `src/app/routes`.
-8. Valide loading, vazio, erro e sucesso.
-
-## Como criar uma listagem paginada
-
-1. Defina filtros tipados.
-2. Faça o repository receber `PaginationParams<TFilters>`.
-3. Aplique range, ordenação e filtros na consulta remota.
-4. Retorne `PaginatedResponse<TData>` com total e `totalPages`.
-5. Crie hook da feature sobre `usePaginatedQuery`.
-6. Use base estável de `queryKey`; o hook anexa página, tamanho e filtros.
-7. Diferencie loading inicial de fetching em background.
-8. Valide vazio, primeira/última página, filtros e `pageSize`.
-
-## Convenções principais
-
-- Supabase/backend = fonte da verdade.
-- Componentes pequenos; fetching separado da renderização quando útil.
-- Domínio na feature; genéricos em `shared`.
-- Não duplicar paginação ou erros globais.
-- Não criar Use Cases, Facades ou Adapters de mero repasse.
-- Não adicionar dependências/providers sem necessidade.
-- Usar npm e ler `AGENTS.md` antes de alterar o projeto.
-
-## Próximos passos
-
-1. Configurar Supabase e ambiente.
-2. Integrar Auth e proteger rotas.
-3. Centralizar erros e montar o Toaster do Sonner.
-4. Consolidar caminhos legados de UI/lib nos aliases configurados.
-5. Criar features conforme os fluxos forem implementados.
-6. Modelar banco, migrations, RLS e policies.
-7. Definir testes e scripts.
-8. Avaliar `strict: true` com correções validadas.
+3. Publique com `npx supabase functions deploy process-session-audio ask-patient-history`.
+4. Mude `features.aiReports` para `true` em `src/shared/config/config.ts`.

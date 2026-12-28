@@ -10,7 +10,10 @@ import type {
   CustomerWithBillingPlan,
   SaveCustomerDTO,
 } from "../types/customer.types";
+import { getDemoStore } from "@/features/demo/demo.store";
+import { isDemo } from "@/shared/demo/demo-mode";
 import { supabase } from "@/shared/infrastructure/supabase/supabase.client";
+import { createDemoCustomerRepository } from "./customer.demo.repository";
 
 type CustomerRow = Customer & {
   billing_plans: (CustomerBillingPlan & { created_at: string })[] | null;
@@ -45,7 +48,7 @@ function sanitizeSearch(value: string) {
   return value.replace(/[,()\\]/g, " ").trim();
 }
 
-export const customerRepository = {
+const supabaseCustomerRepository = {
   async list(
     params: PaginationParams<CustomerFilters>,
   ): Promise<PaginatedResponse<CustomerWithBillingPlan>> {
@@ -218,3 +221,9 @@ export const customerRepository = {
     return data;
   },
 };
+
+export type CustomerRepository = typeof supabaseCustomerRepository;
+
+export const customerRepository: CustomerRepository = isDemo
+  ? createDemoCustomerRepository(getDemoStore())
+  : supabaseCustomerRepository;

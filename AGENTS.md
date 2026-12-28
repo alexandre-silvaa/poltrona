@@ -6,9 +6,11 @@ Leia este arquivo antes de analisar ou alterar código.
 
 ## Visão geral do projeto
 
-Psi Payments é uma aplicação React para controle de clientes e pagamentos e um estudo de arquitetura frontend organizada. O domínio planejado inclui login, dashboard, clientes, pagamentos pendentes/atrasados/realizados, observações e cobranças mensais, avulsas ou por pacote.
+Poltrona é uma aplicação React para quem atende por conta própria controlar pacientes e pagamentos. Chamava-se Psi Payments; o repositório e o endereço na Vercel ainda usam o nome antigo.
 
-Estado atual: fundação técnica, autenticação com Supabase Auth e layout base implementados. Features de domínio (`customers`, `payments`, `dashboard`) em desenvolvimento com placeholders. Não tratar item planejado como pronto.
+Estado atual: login e cadastro, pacientes, cobranças, tela Hoje e demonstração sem login implementados. O assistente de IA (`session-reports`) existe, mas está desligado em `config.features.aiReports`. Cofre cifrado, evolução das sessões, recibos e agenda são planejados: o desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer criptografia na interface antes de ela existir.
+
+Na interface: "paciente", "cobrança", "registrar pagamento". Um nome só para cada ação, do botão ao aviso.
 
 Stack: React, TypeScript, Vite, npm, Tailwind CSS v4, shadcn/ui, Base UI, Vega, Lucide, React Router, TanStack Query, Supabase, React Hook Form, Yup, `@hookform/resolvers`, date-fns e Sonner. Não usar Zod.
 
@@ -51,26 +53,38 @@ Page / Component → Hook → Use Case → Repository → Supabase
 - Supabase/backend é fonte da verdade para dados e regras persistidas.
 - Validação de UX não substitui validação definitiva.
 
+## Demonstração
+
+- `/demo` liga a demonstração na aba (`src/shared/demo/demo-mode.ts`). A escolha vale por carregamento da página.
+- Ela usa as mesmas telas e hooks. Só o repository muda: `xxx.repository.ts` exporta a versão Supabase ou a `xxx.demo.repository.ts`, com o mesmo tipo.
+- Todo repository novo precisa da versão demo, com testes. Nenhum caminho da demonstração pode chamar o Supabase.
+- Arquivos demo só importam **tipos** da versão Supabase, porque o client falha sem variáveis de ambiente.
+- Regra de banco repetida em TypeScript exige teste de paridade em `tests/db`.
+- Só dados inventados: e-mails `@exemplo.com` e telefones `(11) 90000-00xx`.
+
 ## Estrutura de pastas
 
-Estrutura-alvo, criada incrementalmente:
 
 ```text
 src/
 ├── app/
 │   ├── providers/
 │   ├── routes/
-│   ├── layouts/
 │   └── app.tsx
 ├── features/
 │   ├── auth/
 │   ├── customers/
 │   ├── payments/
-│   └── dashboard/
+│   ├── dashboard/
+│   ├── demo/
+│   └── session-reports/
 ├── shared/
-│   ├── components/ui/
+│   ├── components/
+│   ├── config/
+│   ├── demo/
 │   ├── hooks/
 │   ├── infrastructure/
+│   ├── layouts/
 │   ├── lib/
 │   ├── styles/
 │   ├── types/
@@ -78,7 +92,7 @@ src/
 └── main.tsx
 ```
 
-Não criar pastas vazias antecipadamente. `src/features` ainda não existe. `src/components/ui/button.tsx` e `src/lib/utils.ts` são caminhos legados; `components.json` direciona novas gerações para `src/shared`.
+Não criar pastas vazias antecipadamente. Novas primitivas de UI vão para `src/shared/components/ui`.
 
 ## Responsabilidades por camada
 
@@ -92,7 +106,7 @@ Não criar pastas vazias antecipadamente. `src/features` ainda não existe. `src
 ### `src/features`
 
 - Código específico do domínio.
-- Pode conter `components`, `pages`, `hooks`, `repositories`, `schemas` e `types`.
+- Pode conter `components`, `constants`, `pages`, `hooks`, `repository`, `schemas` e `types`.
 - Criar somente subpastas necessárias.
 - Componente/regra de domínio não pertence a `shared`.
 
@@ -130,7 +144,7 @@ Não criar pastas vazias antecipadamente. `src/features` ainda não existe. `src
 - Não bloquear a interface em refetch de background.
 - Não repetir default global em cada hook.
 - Defaults atuais: `staleTime: 60_000`, `retry: 1`, `refetchOnWindowFocus: false`.
-- `QueryCache`, `MutationCache` e Sonner globais estão planejados, não implementados.
+- Erros já viram aviso por `QueryCache` e `MutationCache` em `query.provider.tsx`; não repetir em cada hook.
 
 ## Queries paginadas
 
@@ -158,11 +172,11 @@ Não criar pastas vazias antecipadamente. `src/features` ainda não existe. `src
 ## Supabase
 
 - Client único em infraestrutura compartilhada, usado pelos repositories.
-- Local atual: `src/shared/infrastructure/supabase/supabase.client.ts`; arquivo vazio.
-- Não inventar variáveis de ambiente antes da configuração adotada.
+- Local: `src/shared/infrastructure/supabase/supabase.client.ts`.
+- Não inventar variáveis de ambiente.
 - Nunca expor service role key no frontend.
 - Segurança não depende da UI.
-- Habilitar RLS e criar policies ao configurar tabelas.
+- Toda tabela nova nasce com RLS e policies por `owner_id`, e com teste de isolamento em `tests/db`. Referência a outra tabela também confere o dono.
 - Confirmar schema, colunas, relações, payload e resposta reais.
 - Storage somente se surgir necessidade.
 
@@ -174,13 +188,16 @@ Não criar pastas vazias antecipadamente. `src/features` ainda não existe. `src
 - Reutilizar primitivas existentes.
 - Componente de domínio fica na feature.
 - Não alterar `components.json` sem necessidade.
-- Não ampliar a divergência dos caminhos legados de Button/`cn`.
 
 ## Estilos
 
 - CSS global: `src/shared/styles/index.css`.
 - Tailwind CSS v4 e tokens CSS.
 - Dark mode via `.dark`.
+- Fontes: Instrument Sans na interface; Literata (`font-serif`) só em textos longos, como observações.
+- `bg-highlight` para avisos; `--now` (âmbar) só para o símbolo e para o que está acontecendo agora.
+- Mudou cor? `tests/styles/contrast.test.ts` exige 4,5:1 em texto e 3:1 na borda dos campos.
+- No celular, botões e campos têm pelo menos 44 px de altura. Tabelas viram lista abaixo de `lg`, porque o menu lateral já ocupa espaço no tablet.
 - Preferir `bg-background`, `text-foreground`, `bg-primary`, `border-border`, `text-muted-foreground`, `text-success`, `text-warning`, `text-danger`.
 - Evitar cor hardcoded quando houver token semântico.
 - Toda UI deve funcionar em light/dark.
@@ -214,9 +231,10 @@ Não criar pastas vazias antecipadamente. `src/features` ainda não existe. `src
 
 ## Autenticação
 
-- Provider atual é parcial: usuário somente em memória.
-- Supabase Auth, sessão persistida e rotas protegidas ainda não existem.
-- Ao integrar: centralizar sessão, limpar subscriptions e representar loading inicial.
+- Supabase Auth com sessão persistida, centralizada em `auth.provider.tsx`. Na demonstração, o provider é outro e não consulta o Supabase.
+- Rotas em `ProtectedRoute` e `PublicRoute`.
+- Sair ou trocar de conta recarrega a página (`account-guard.ts`), para nada de uma conta sobrar na memória para a próxima.
+- Ainda não existe "esqueci minha senha".
 - Proteção de rota não substitui RLS.
 - Não inventar campos além do contrato real.
 
@@ -225,7 +243,6 @@ Não criar pastas vazias antecipadamente. `src/features` ainda não existe. `src
 - `@/*` = `src/*`, configurado em TypeScript e Vite.
 - Preferir imports absolutos; evitar relativos longos.
 - Respeitar aliases shadcn: `@/shared/components`, `@/shared/lib/utils`, `@/shared/components/ui`, `@/shared/lib`, `@/shared/hooks`.
-- Não ampliar imports dos caminhos legados.
 
 ## TypeScript
 
@@ -242,7 +259,7 @@ Não criar pastas vazias antecipadamente. `src/features` ainda não existe. `src
 
 - Investigar mensagem, payload, contrato, origem, mapeamento e relações.
 - Corrigir causa; não remover validação ou esconder erro com fallback genérico.
-- Centralizar erros globais via `QueryCache`/`MutationCache` + Sonner quando implementados.
+- Erros globais ficam em `QueryCache`/`MutationCache` + Sonner.
 - Não espalhar `toast.error` idêntico.
 - Erro contextual pode ser tratado localmente.
 - Não exibir detalhes sensíveis do Supabase.
@@ -264,7 +281,7 @@ Não criar pastas vazias antecipadamente. `src/features` ainda não existe. `src
 2. Inspecionar feature semelhante e contratos.
 3. Criar somente diretórios necessários em `src/features/<nome>`.
 4. Definir tipos/schemas próximos da feature.
-5. Implementar repository sobre o client compartilhado.
+5. Implementar repository sobre o client compartilhado, e a versão da demonstração.
 6. Criar hooks de query/mutation.
 7. Reutilizar recursos compartilhados.
 8. Criar UI sem acesso direto à infraestrutura.
@@ -279,7 +296,7 @@ Não criar pastas vazias antecipadamente. `src/features` ainda não existe. `src
 - `useInfiniteQuery` nas listagens atuais.
 - Duplicar paginação ou erros globais.
 - Use Case CRUD, Facade de repasse ou Adapter sem necessidade.
-- Mock/hardcode para dado existente no backend.
+- Mock/hardcode para dado existente no backend (a demonstração é a única exceção).
 - Fallback que mascara erro.
 - Estado global/provider/dependência sem necessidade concreta.
 - Arquivo vago como `helpers.ts`, `service.ts` ou `utils.ts` em feature sem responsabilidade clara.
@@ -305,7 +322,7 @@ Não criar pastas vazias antecipadamente. `src/features` ainda não existe. `src
 - [ ] Mantive tipagem adequada e evitei `any`.
 - [ ] Validei os fluxos alterados antes de finalizar.
 
-Também revisar diff, consumidores de contratos e integração request/response. Quando aplicável, validar criação, edição, listagem, vazio/nulo/inexistente e erros. Verificações disponíveis: `npm run lint` e `npm run build`. Não há script de testes; não inventar um.
+Também revisar diff, consumidores de contratos e integração request/response. Quando aplicável, validar criação, edição, listagem, vazio/nulo/inexistente e erros. Verificações disponíveis: `npm run lint`, `npm test` e `npm run build`. Mudança em migration ou regra de cobrança exige teste em `tests/db`.
 
 ## Evolução futura
 

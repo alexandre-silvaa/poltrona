@@ -7,6 +7,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
+import { cn } from "@/shared/lib/utils";
 import type { Payment } from "../types/payment.types";
 
 export type PaymentAction = "markAsPaid" | "edit" | "cancel" | "reopen";
@@ -14,9 +15,15 @@ export type PaymentAction = "markAsPaid" | "edit" | "cancel" | "reopen";
 interface PaymentRowActionsProps {
   payment: Payment;
   onAction: (action: PaymentAction, payment: Payment) => void;
+  /** Mostra o botão de registrar em qualquer largura de tela. */
+  alwaysShowButton?: boolean;
 }
 
-export function PaymentRowActions({ payment, onAction }: PaymentRowActionsProps) {
+export function PaymentRowActions({
+  payment,
+  onAction,
+  alwaysShowButton = false,
+}: PaymentRowActionsProps) {
   const isOpen =
     payment.displayStatus === "PENDING" || payment.displayStatus === "OVERDUE";
 
@@ -26,11 +33,10 @@ export function PaymentRowActions({ payment, onAction }: PaymentRowActionsProps)
         <Button
           variant="outline"
           size="sm"
-          className="hidden lg:inline-flex"
+          className={cn(!alwaysShowButton && "hidden xl:inline-flex")}
           onClick={() => onAction("markAsPaid", payment)}
         >
-          <CheckCircle2 className="size-3.5 text-success" />
-          Dar baixa
+          Registrar pagamento
         </Button>
       )}
 
@@ -46,12 +52,12 @@ export function PaymentRowActions({ payment, onAction }: PaymentRowActionsProps)
             </Button>
           }
         />
-        <DropdownMenuContent align="end" className="min-w-44">
+        <DropdownMenuContent align="end" className="min-w-56">
           {isOpen ? (
             <>
               <DropdownMenuItem onClick={() => onAction("markAsPaid", payment)}>
                 <CheckCircle2 />
-                Marcar como pago
+                Registrar pagamento
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onAction("edit", payment)}>
                 <Edit2 />
