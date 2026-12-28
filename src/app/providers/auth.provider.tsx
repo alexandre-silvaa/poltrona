@@ -9,6 +9,7 @@ import type { User, Session } from "@supabase/supabase-js";
 import { DEMO_OWNER_ID } from "@/features/demo/demo.store";
 import { exitDemo, isDemo } from "@/shared/demo/demo-mode";
 import { supabase } from "@/shared/infrastructure/supabase/supabase.client";
+import { createAccountGuard } from "./account-guard";
 
 type AuthContextValue = {
   user: User | null;
@@ -26,21 +27,26 @@ function SupabaseAuthProvider({ children }: PropsWithChildren) {
   const [isInitializing, setIsInitializing] = useState(true);
 
   useEffect(() => {
-    // 1. Recuperar sessão atual ao iniciar
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    const canUse = createAccountGuard(() => window.location.replace("/login"));
+
+    const applySession = (session: Session | null) => {
+      if (!canUse(session?.user.id ?? null)) {
+        // A página está recarregando: some com o que é da conta anterior já.
+        setIsInitializing(true);
+        return;
+      }
       setSession(session);
       setUser(session?.user ?? null);
       setIsInitializing(false);
-    });
+    };
+
+    // 1. Recuperar sessão atual ao iniciar
+    supabase.auth.getSession().then(({ data: { session } }) => applySession(session));
 
     // 2. Observar mudanças de estado de autenticação (login, logout, refresh)
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setIsInitializing(false);
-    });
+    } = supabase.auth.onAuthStateChange((_event, session) => applySession(session));
 
     return () => {
       subscription.unsubscribe();

@@ -233,6 +233,7 @@ Não criar pastas vazias antecipadamente. Novas primitivas de UI vão para `src/
 
 - Supabase Auth com sessão persistida, centralizada em `auth.provider.tsx`. Na demonstração, o provider é outro e não consulta o Supabase.
 - Rotas em `ProtectedRoute` e `PublicRoute`.
+- Sair ou trocar de conta recarrega a página (`account-guard.ts`), para nada de uma conta sobrar na memória para a próxima.
 - Ainda não existe "esqueci minha senha".
 - Proteção de rota não substitui RLS.
 - Não inventar campos além do contrato real.
