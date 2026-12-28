@@ -43,7 +43,7 @@ export function SignUpPage() {
         {/* Footer info */}
         <div className="mt-6 sm:mt-8 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground/80 text-center px-4">
           <ShieldCheck className="size-3.5 shrink-0" />
-          <span>Seus dados e de seus clientes totalmente seguros</span>
+          <span>Cada conta só acessa os próprios dados</span>
         </div>
       </div>
     </div>
