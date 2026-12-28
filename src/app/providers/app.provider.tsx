@@ -3,9 +3,17 @@ import { Toaster } from "sonner";
 
 import { AuthProvider } from "./auth.provider";
 import { QueryProvider } from "./query.provider";
-import { ThemeProvider } from "./theme.provider";
+import { ThemeProvider, useTheme } from "./theme.provider";
 import { GlobalLoadingIndicator } from "@/shared/components/global-loading-indicator/global-loading-indicator";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
+
+/** Avisos no mesmo tema e na mesma fonte do resto da tela. */
+function AppToaster() {
+  const { theme } = useTheme();
+  return (
+    <Toaster richColors position="top-right" theme={theme} style={{ fontFamily: "inherit" }} />
+  );
+}
 
 export function AppProvider({ children }: PropsWithChildren) {
   return (
@@ -16,7 +24,7 @@ export function AppProvider({ children }: PropsWithChildren) {
             <GlobalLoadingIndicator />
             {children}
 
-            <Toaster richColors position="top-right" />
+            <AppToaster />
           </TooltipProvider>
         </AuthProvider>
       </QueryProvider>

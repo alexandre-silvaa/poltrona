@@ -22,6 +22,7 @@ import {
 } from "@/shared/components/ui/table";
 import { cn } from "@/shared/lib/utils";
 import { formatCurrency } from "@/shared/utils/currency";
+import { formatShortDay } from "@/shared/utils/date";
 import { PAYMENT_METHOD_LABELS } from "../constants/payment.labels";
 import { useCancelPayment, useReopenPayment } from "../hooks/use-payment-actions";
 import { MarkAsPaidDialog } from "./mark-as-paid-dialog";
@@ -40,6 +41,8 @@ interface PaymentsListProps {
   emptyAction?: ReactNode;
   /** Esconde a coluna de paciente (ex.: histórico na página do paciente). */
   showCustomer?: boolean;
+  /** Lista curta de cobranças em aberto, com o botão de registrar em cada linha. */
+  compact?: boolean;
 }
 
 function formatDate(value: string) {
@@ -55,6 +58,7 @@ export function PaymentsList({
   emptyMessage,
   emptyAction,
   showCustomer = true,
+  compact = false,
 }: PaymentsListProps) {
   const [editing, setEditing] = useState<Payment | null>(null);
   const [paying, setPaying] = useState<Payment | null>(null);
@@ -112,85 +116,113 @@ export function PaymentsList({
   return (
     <>
       <div className={cn("transition-opacity", isFetching && "opacity-70")}>
-        {/* Mobile: cards */}
-        <ul className="divide-y divide-border md:hidden">
-          {payments.map((payment) => (
-            <li key={payment.id} className="flex items-start gap-3 p-4">
-              <div className="min-w-0 flex-1 space-y-1">
-                {showCustomer && (
-                  <CustomerLink payment={payment} className="block truncate text-sm font-medium" />
-                )}
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-foreground">
-                    {formatCurrency(payment.amount)}
-                  </span>
-                  <PaymentStatusBadge status={payment.displayStatus} />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Vence {formatDate(payment.due_date)}
-                  {payment.paid_at && ` · Pago em ${formatDate(payment.paid_at)}`}
-                </p>
-              </div>
-              <PaymentRowActions payment={payment} onAction={handleAction} />
-            </li>
-          ))}
-        </ul>
-
-        {/* Desktop: tabela */}
-        <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                {showCustomer && <TableHead className="pl-4">Paciente</TableHead>}
-                <TableHead className={cn(!showCustomer && "pl-4")}>Vencimento</TableHead>
-                <TableHead>Valor</TableHead>
-                <TableHead>Forma</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="pr-4 text-right">
-                  <span className="sr-only">Ações</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {payments.map((payment) => (
-                <TableRow key={payment.id}>
-                  {showCustomer && (
-                    <TableCell className="pl-4">
-                      <CustomerLink payment={payment} className="text-sm font-medium" />
-                      {payment.notes && (
-                        <p className="max-w-56 truncate text-xs text-muted-foreground">
-                          {payment.notes}
-                        </p>
-                      )}
-                    </TableCell>
-                  )}
-                  <TableCell className={cn("text-sm", !showCustomer && "pl-4")}>
-                    {formatDate(payment.due_date)}
-                    {payment.paid_at && (
-                      <p className="text-xs text-muted-foreground">
-                        Pago em {formatDate(payment.paid_at)}
-                      </p>
+        {compact ? (
+          <ul className="divide-y divide-border">
+            {payments.map((payment) => (
+              <li
+                key={payment.id}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3 sm:px-6"
+              >
+                <div className="min-w-44 flex-1">
+                  <CustomerLink payment={payment} className="-my-2 block py-2 text-base font-semibold" />
+                  <p
+                    className={cn(
+                      "tabular-nums",
+                      payment.displayStatus === "OVERDUE" ? "text-danger" : "text-muted-foreground",
                     )}
-                  </TableCell>
-                  <TableCell className="text-sm font-semibold">
-                    {formatCurrency(payment.amount)}
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {payment.payment_method
-                      ? (PAYMENT_METHOD_LABELS[payment.payment_method] ?? payment.payment_method)
-                      : "A definir"}
-                  </TableCell>
-                  <TableCell>
-                    <PaymentStatusBadge status={payment.displayStatus} />
-                  </TableCell>
-                  <TableCell className="pr-4">
-                    <PaymentRowActions payment={payment} onAction={handleAction} />
-                  </TableCell>
-                </TableRow>
+                  >
+                    {formatCurrency(payment.amount)},{" "}
+                    {payment.displayStatus === "OVERDUE" ? "venceu" : "vence"} em{" "}
+                    {formatShortDay(parseISO(payment.due_date))}
+                  </p>
+                </div>
+                <PaymentRowActions payment={payment} onAction={handleAction} alwaysShowButton />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <>
+            {/* Telas estreitas: lista. O menu lateral já ocupa espaço no tablet. */}
+            <ul className="divide-y divide-border lg:hidden">
+              {payments.map((payment) => (
+                <li key={payment.id} className="flex items-start gap-3 p-4">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    {showCustomer && (
+                      <CustomerLink payment={payment} className="-my-2 block truncate py-2 text-sm font-medium" />
+                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-foreground">
+                        {formatCurrency(payment.amount)}
+                      </span>
+                      <PaymentStatusBadge status={payment.displayStatus} />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Vence {formatDate(payment.due_date)}
+                      {payment.paid_at && ` · Pago em ${formatDate(payment.paid_at)}`}
+                    </p>
+                  </div>
+                  <PaymentRowActions payment={payment} onAction={handleAction} />
+                </li>
               ))}
-            </TableBody>
-          </Table>
-        </div>
+            </ul>
+
+            {/* Telas largas: tabela */}
+            <div className="hidden lg:block">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    {showCustomer && <TableHead className="pl-4">Paciente</TableHead>}
+                    <TableHead className={cn(!showCustomer && "pl-4")}>Vencimento</TableHead>
+                    <TableHead>Valor</TableHead>
+                    <TableHead>Forma</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="pr-4 text-right">
+                      <span className="sr-only">Ações</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {payments.map((payment) => (
+                    <TableRow key={payment.id}>
+                      {showCustomer && (
+                        <TableCell className="pl-4">
+                          <CustomerLink payment={payment} className="text-sm font-medium" />
+                          {payment.notes && (
+                            <p className="max-w-56 truncate text-xs text-muted-foreground">
+                              {payment.notes}
+                            </p>
+                          )}
+                        </TableCell>
+                      )}
+                      <TableCell className={cn("text-sm", !showCustomer && "pl-4")}>
+                        {formatDate(payment.due_date)}
+                        {payment.paid_at && (
+                          <p className="text-xs text-muted-foreground">
+                            Pago em {formatDate(payment.paid_at)}
+                          </p>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm font-semibold">
+                        {formatCurrency(payment.amount)}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {payment.payment_method
+                          ? (PAYMENT_METHOD_LABELS[payment.payment_method] ?? payment.payment_method)
+                          : "A definir"}
+                      </TableCell>
+                      <TableCell>
+                        <PaymentStatusBadge status={payment.displayStatus} />
+                      </TableCell>
+                      <TableCell className="pr-4">
+                        <PaymentRowActions payment={payment} onAction={handleAction} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </>
+        )}
       </div>
 
       <MarkAsPaidDialog payment={paying} onOpenChange={(open) => !open && setPaying(null)} />

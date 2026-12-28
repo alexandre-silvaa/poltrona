@@ -2,7 +2,10 @@ import type {
   PaginatedResponse,
   PaginationParams,
 } from "@/shared/@types/pagination.types";
+import { getDemoStore } from "@/features/demo/demo.store";
+import { isDemo } from "@/shared/demo/demo-mode";
 import { supabase } from "@/shared/infrastructure/supabase/supabase.client";
+import { createDemoPaymentRepository } from "./payment.demo.repository";
 import { PaymentStatus } from "@/shared/types/domain.enums";
 import {
   getPaymentDisplayStatus,
@@ -49,7 +52,7 @@ async function getCurrentUserId() {
 const PAYMENT_SELECT = "*, customer:customers(id, name)";
 const PAYMENT_SELECT_INNER_CUSTOMER = "*, customer:customers!inner(id, name)";
 
-export const paymentRepository = {
+const supabasePaymentRepository = {
   async list(
     params: PaginationParams<PaymentFilters>,
   ): Promise<PaginatedResponse<Payment>> {
@@ -287,3 +290,9 @@ export const paymentRepository = {
     return payment;
   },
 };
+
+export type PaymentRepository = typeof supabasePaymentRepository;
+
+export const paymentRepository: PaymentRepository = isDemo
+  ? createDemoPaymentRepository(getDemoStore())
+  : supabasePaymentRepository;
