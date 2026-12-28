@@ -25,6 +25,13 @@ Stack: React, TypeScript, Vite, npm, Tailwind CSS v4, shadcn/ui, Base UI, Vega, 
 - Revisar consumidores ao mudar contrato compartilhado.
 - Não refatorar fora do escopo.
 
+## Branches e versões
+
+- `develop` junta o que está pronto; cada etapa entra por PR.
+- `main` só recebe versão fechada, por PR da `develop`, e é o que vai ao ar. Usar "Create a merge commit".
+- Cada versão tem número no `package.json`, seção no `CHANGELOG.md` e tag `vX.Y.Z` no commit da `main`.
+- Correção urgente sai da `main`, volta para ela e é copiada para a `develop`.
+
 ## Arquitetura
 
 Fluxo padrão:
