@@ -19,4 +19,10 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // Componentes do shadcn e providers exportam variantes e hooks junto de propósito.
+    // Só o hot reload em desenvolvimento é afetado.
+    files: ['src/shared/components/ui/**', 'src/app/providers/**'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])
