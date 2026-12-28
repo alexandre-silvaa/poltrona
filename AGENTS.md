@@ -305,7 +305,7 @@ Não criar pastas vazias antecipadamente. `src/features` ainda não existe. `src
 - [ ] Mantive tipagem adequada e evitei `any`.
 - [ ] Validei os fluxos alterados antes de finalizar.
 
-Também revisar diff, consumidores de contratos e integração request/response. Quando aplicável, validar criação, edição, listagem, vazio/nulo/inexistente e erros. Verificações disponíveis: `npm run lint` e `npm run build`. Não há script de testes; não inventar um.
+Também revisar diff, consumidores de contratos e integração request/response. Quando aplicável, validar criação, edição, listagem, vazio/nulo/inexistente e erros. Verificações disponíveis: `npm run lint`, `npm test` e `npm run build`. Mudança em migration ou regra de cobrança exige teste em `tests/db`.
 
 ## Evolução futura
 
