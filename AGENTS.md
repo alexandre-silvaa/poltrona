@@ -6,9 +6,9 @@ Leia este arquivo antes de analisar ou alterar código.
 
 ## Visão geral do projeto
 
-Poltrona é uma aplicação React para quem atende por conta própria controlar pacientes e pagamentos. Chamava-se Psi Payments; o repositório e o endereço na Vercel ainda usam o nome antigo.
+Poltrona é uma aplicação React para quem atende por conta própria controlar pacientes e pagamentos. Chamava-se Psi Payments; o repositório ainda usa o nome antigo.
 
-Estado atual: login e cadastro, pacientes, cobranças, tela Hoje e demonstração sem login implementados. O assistente de IA (`session-reports`) existe, mas está desligado em `config.features.aiReports`. Cofre cifrado, evolução das sessões, recibos e agenda são planejados: o desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer criptografia na interface antes de ela existir.
+Estado atual: login e cadastro, pacientes, cobranças, tela Hoje, cofre cifrado e demonstração sem login implementados. O assistente de IA (`session-reports`) existe, mas está desligado em `config.features.aiReports`. Evolução das sessões, recibos e agenda são planejados: o desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer na interface mais do que o cofre faz (ver "O que o cofre não resolve" no README).
 
 Na interface: "paciente", "cobrança", "registrar pagamento". Um nome só para cada ação, do botão ao aviso.
 
@@ -29,7 +29,7 @@ Stack: React, TypeScript, Vite, npm, Tailwind CSS v4, shadcn/ui, Base UI, Vega, 
 
 - `develop` junta o que está pronto; cada etapa entra por PR.
 - `main` só recebe versão fechada, por PR da `develop`, e é o que vai ao ar. Usar "Create a merge commit".
-- Cada versão tem número no `package.json`, seção no `CHANGELOG.md` e tag `vX.Y.Z` no commit da `main`.
+- Cada versão tem número no `package.json`, seção no `CHANGELOG.md` e tag `vX.Y.Z` no commit que a fecha. Várias versões podem se acumular na `develop` e subir juntas.
 - Correção urgente sai da `main`, volta para ela e é copiada para a `develop`.
 
 ## Arquitetura
@@ -60,12 +60,26 @@ Page / Component → Hook → Use Case → Repository → Supabase
 - Supabase/backend é fonte da verdade para dados e regras persistidas.
 - Validação de UX não substitui validação definitiva.
 
+## Cofre
+
+- Nome, contato e texto livre sobre pacientes **só** vão ao banco cifrados, em `sealed`. Campo novo desse tipo entra no conteúdo cifrado, nunca em coluna própria. O que fica legível (valor, data, situação) está listado no README; mudou a lista, atualize lá.
+- A cifra fica em `src/shared/vault/crypto`. A sessão (`vault-session.ts`) guarda a chave só na memória. Ninguém mais chama `crypto.subtle`.
+- Repositories cifram ao gravar e abrem ao ler, pela sessão que recebem na fábrica (`createSupabaseXxxRepository(client, vault)`). O id nasce no navegador, porque a cifra é amarrada a ele.
+- Registro que não abre aparece com `unreadable` e não pode ser editado: salvar por cima apagaria o original.
+- Mudar formato, dado autenticado ou parâmetros do Argon2id exige continuar abrindo os antigos. O teste "dados já gravados" protege isso; nunca troque os valores fixos dele.
+- `vault_keys` só aceita inclusão. Não criar regra de alteração nem de exclusão.
+- As telas da conta ficam dentro de `VaultGate`. Trancar as desmonta e apaga o cache. `VaultLock` fica fora das rotas, para uma tela quebrada não desligar a tranca.
+- Ao salvar um paciente, o conteúdo guardado é aberto e mesclado: campo que a versão não conhece não pode sumir.
+- O worker do Argon2id não segue a política da página. A dele está em `vercel.json`; outra hospedagem precisa do mesmo cabeçalho.
+- Mutação que recebe frase ou código usa `gcTime: 0`. Frase, código e chave nunca vão para log, aviso, URL ou armazenamento do navegador.
+- A busca por nome acontece no navegador e não pode ir para o servidor, nem como filtro.
+
 ## Demonstração
 
 - `/demo` liga a demonstração na aba (`src/shared/demo/demo-mode.ts`). A escolha vale por carregamento da página.
 - Ela usa as mesmas telas e hooks. Só o repository muda: `xxx.repository.ts` exporta a versão Supabase ou a `xxx.demo.repository.ts`, com o mesmo tipo.
-- Todo repository novo precisa da versão demo, com testes. Nenhum caminho da demonstração pode chamar o Supabase.
-- Arquivos demo só importam **tipos** da versão Supabase, porque o client falha sem variáveis de ambiente.
+- Todo repository novo precisa da versão demo, com testes. A exceção é `vault-key.repository.ts`: na demonstração não há cofre. Nenhum caminho da demonstração pode chamar o Supabase.
+- Arquivos demo e testes importam a fábrica (`xxx.supabase.repository.ts`) ou só tipos, nunca `xxx.repository.ts`, porque o client falha sem variáveis de ambiente.
 - Regra de banco repetida em TypeScript exige teste de paridade em `tests/db`.
 - Só dados inventados: e-mails `@exemplo.com` e telefones `(11) 90000-00xx`.
 
@@ -84,7 +98,8 @@ src/
 │   ├── payments/
 │   ├── dashboard/
 │   ├── demo/
-│   └── session-reports/
+│   ├── session-reports/
+│   └── vault/
 ├── shared/
 │   ├── components/
 │   ├── config/
@@ -95,7 +110,8 @@ src/
 │   ├── lib/
 │   ├── styles/
 │   ├── types/
-│   └── utils/
+│   ├── utils/
+│   └── vault/
 └── main.tsx
 ```
 
@@ -161,8 +177,7 @@ Não criar pastas vazias antecipadamente. Novas primitivas de UI vão para `src/
 - Reutilizar `src/shared/@types/pagination.types.ts` e `usePaginatedQuery`.
 - `queryKey` inclui página, tamanho e filtros.
 - Mudança de filtro ou `pageSize` → página 1.
-- Enviar filtros à consulta Supabase.
-- Não carregar tudo para filtrar/paginar no frontend.
+- Enviar filtros à consulta Supabase e não carregar tudo para filtrar no frontend. A exceção é a lista de pacientes: os nomes são cifrados, então ela vem inteira (`fetchAll`) e é filtrada por `findCustomers`.
 - Não usar `useInfiniteQuery` nas listagens administrativas atuais.
 - Validar vazio, total zero, primeira/última página e conjunto reduzido por filtro.
 
@@ -182,6 +197,8 @@ Não criar pastas vazias antecipadamente. Novas primitivas de UI vão para `src/
 - Local: `src/shared/infrastructure/supabase/supabase.client.ts`.
 - Não inventar variáveis de ambiente.
 - Nunca expor service role key no frontend.
+- A página gerada só conecta com o próprio site e com o Supabase do projeto (`build/content-security-policy.ts`). Recurso externo novo exige mudar a política, de propósito e com teste.
+- Migrations criam o banco inteiro e podem ser repetidas. `tests/db/schema.test.ts` compara um banco novo com um que veio do painel.
 - Segurança não depende da UI.
 - Toda tabela nova nasce com RLS e policies por `owner_id`, e com teste de isolamento em `tests/db`. Referência a outra tabela também confere o dono.
 - Confirmar schema, colunas, relações, payload e resposta reais.
@@ -241,7 +258,8 @@ Não criar pastas vazias antecipadamente. Novas primitivas de UI vão para `src/
 - Supabase Auth com sessão persistida, centralizada em `auth.provider.tsx`. Na demonstração, o provider é outro e não consulta o Supabase.
 - Rotas em `ProtectedRoute` e `PublicRoute`.
 - Sair ou trocar de conta recarrega a página (`account-guard.ts`), para nada de uma conta sobrar na memória para a próxima.
-- Ainda não existe "esqueci minha senha".
+- `/forgot-password` fica fora de `PublicRoute`: aceitar o código já inicia a sessão, antes da troca da senha.
+- O código por e-mail só vale uma vez. Senha recusada depois dele não pede outro código (`create-password-reset-repository.ts`).
 - Proteção de rota não substitui RLS.
 - Não inventar campos além do contrato real.
 
@@ -274,7 +292,7 @@ Não criar pastas vazias antecipadamente. Novas primitivas de UI vão para `src/
 ## Performance
 
 - Evitar requests duplicados; verificar cache/dados existentes.
-- Paginar e filtrar no servidor.
+- Paginar e filtrar no servidor, exceto o que depende de conteúdo cifrado.
 - Manter `queryKey` completa.
 - Não invalidar todo cache sem necessidade.
 - Não usar loading global para background refetch.
@@ -299,7 +317,8 @@ Não criar pastas vazias antecipadamente. Novas primitivas de UI vão para `src/
 
 - Zod.
 - Supabase direto em page/component.
-- Paginação/filtros administrativos somente no frontend.
+- Paginação/filtros administrativos somente no frontend, exceto o que depende de conteúdo cifrado.
+- Texto sobre paciente fora do cofre.
 - `useInfiniteQuery` nas listagens atuais.
 - Duplicar paginação ou erros globais.
 - Use Case CRUD, Facade de repasse ou Adapter sem necessidade.

@@ -10,14 +10,25 @@ const SUPABASE_ERROR_MESSAGES: Record<string, string> = {
   user_already_exists: "Este e-mail já está cadastrado.",
   user_not_found: "Usuário não encontrado.",
   weak_password: "A senha é muito fraca. Tente uma senha mais segura.",
+  same_password: "A senha nova precisa ser diferente da atual.",
+  otp_expired: "O código está errado ou venceu. Confira ou peça outro.",
+  over_email_send_rate_limit:
+    "Muitos e-mails em pouco tempo. Aguarde alguns minutos e peça de novo.",
+  email_address_not_authorized: "Não foi possível enviar o e-mail para este endereço.",
   over_request_rate_limit: "Muitas tentativas. Aguarde alguns instantes.",
   signup_disabled:
     "O cadastro de novos usuários está temporariamente desativado.",
   bad_jwt: "Sua sessão expirou. Faça login novamente.",
   token_expired: "O link de confirmação expirou.",
 
+  // Cofre (VaultError)
+  vault_locked: "O cofre está trancado. Abra com a sua frase.",
+  vault_unreadable: "Este conteúdo não abre com a chave do seu cofre.",
+  vault_wrong_secret: "Não abriu. Confira se digitou tudo certo.",
+
   // Postgres Database Errors (Postgrest codes)
   "23505": "Este registro já existe.", // unique_violation
+  "54000": "O limite de trocas foi atingido. Fale com quem cuida do sistema.", // versões em vault_keys
   "23503": "Registro dependente não encontrado.", // foreign_key_violation
   "42501": "Você não tem permissão para realizar esta ação.", // RLS / permission_denied
   PGRST116: "Nenhum resultado encontrado.", // 0 rows returned

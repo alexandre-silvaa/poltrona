@@ -1,7 +1,14 @@
 import type { Tables } from "@/shared/@types/database.types";
 import type { PaymentMethod } from "@/shared/types/domain.enums";
 
-export type PaymentRow = Tables<"payments">;
+/** O que só existe aberto no navegador. No banco, vai cifrado em `sealed`. */
+export type PaymentContent = { notes: string | null };
+
+export type PaymentRow = Omit<Tables<"payments">, "sealed"> &
+  PaymentContent & {
+    /** A observação não abriu. Editar apagaria o que está guardado, então fica bloqueado. */
+    unreadable?: boolean;
+  };
 
 /**
  * Status exibido na interface. OVERDUE não existe no banco:

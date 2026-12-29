@@ -59,7 +59,10 @@ export function PaymentRowActions({
                 <CheckCircle2 />
                 Registrar pagamento
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onAction("edit", payment)}>
+              <DropdownMenuItem
+                disabled={payment.unreadable}
+                onClick={() => onAction("edit", payment)}
+              >
                 <Edit2 />
                 Editar
               </DropdownMenuItem>

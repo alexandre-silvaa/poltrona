@@ -100,11 +100,13 @@ Essa lista vai para o README. **Nenhuma tela promete criptografia antes de ela e
 
 ### Dados que já existem
 
-Na primeira abertura do cofre, o navegador cifra os registros antigos em lotes e apaga o texto aberto. Pode ser interrompido e retomado. As colunas antigas só são removidas em uma migration posterior.
+O banco ainda não tem dados importantes. Em vez de converter registros abertos em cifrados, a versão do cofre começa com o banco limpo e já sem as colunas de texto aberto. É menos código e não deixa cópia legível para trás. Apagar os registros de teste exige confirmação do dono na hora.
+
+Se entrarem dados reais antes disso, a conversão volta ao plano: cifrar em lotes no navegador, podendo ser interrompida e retomada, e só depois remover as colunas antigas.
 
 ## Cópia de segurança
 
-O plano gratuito do Supabase **não faz backup** e **pausa o projeto após 1 semana sem uso**, o que acontece em férias. Por isso, a etapa 2 inclui baixar uma cópia cifrada de tudo, que abre com a frase ou com o código impresso, e restaurá-la em uma conta vazia. O sistema lembra de baixar uma nova a cada 30 dias.
+O plano gratuito do Supabase **não faz backup** e **pausa o projeto após 1 semana sem uso**, o que acontece em férias. Por isso, a etapa 2 inclui baixar uma cópia cifrada de tudo, que abre com a frase ou com o código impresso, e restaurá-la em uma conta vazia. O sistema lembra de baixar uma nova a cada 30 dias. Contra a pausa, uma rotina diária no GitHub consulta o banco.
 
 Ninguém deve registrar evolução real antes de essa cópia funcionar.
 
@@ -131,17 +133,21 @@ A cópia de segurança também serve de saída: contém tudo e abre fora do Supa
 
 **Celular.** Todas as telas funcionam a partir de 360 px. O site tem ícone para a tela inicial, sem modo offline.
 
-## Etapas
+## Etapas e versões
 
-Cada etapa tem o próprio plano, vai ao ar sozinha e só começa com aprovação.
+A etapa 1 foi ao ar na 0.2.0. As seguintes viram versões menores, cada uma com o próprio plano e aprovação. As versões se acumulam na `develop` e podem subir juntas para a `main`.
 
-| Etapa | Entrega | Depende de |
-| --- | --- | --- |
-| 1 | Correção de segurança, dependências, nome, visual e demonstração | nada |
-| 2 | Migration das tabelas principais, cofre, senha esquecida, perfil, responsável e cópia de segurança | e-mail próprio para envio |
-| 3 | Evolução; remove o assistente de IA | 2 |
-| 4 | Recibo em PDF e DOCX | 2 e os modelos |
-| 5 | Agenda e tela Hoje completa | 2 |
+| Versão | Etapa | Entrega | Depende do dono |
+| --- | --- | --- | --- |
+| 0.3.0 | 2 | Tabelas principais em migration, senha esquecida, política de conteúdo, banco que não pausa | estrutura do banco real; e-mail próprio para valer no ar |
+| 0.4.0 | 2 | Cofre: frase, código impresso, tranca, pacientes e observações cifrados | confirmar a limpeza dos registros de teste |
+| 0.5.0 | 2 | Cópia de segurança: baixar e restaurar | nada |
+| 0.6.0 | 2 | Perfil profissional e responsável | nada |
+| 0.7.0 | 2 | Aparelhos autorizados e frase recuperada com código por e-mail | e-mail próprio |
+| 0.8.0 | 3 | Evolução; remove o assistente de IA | confirmar a remoção |
+| 0.9.0 | 4 | Recibo em PDF e DOCX | modelos sem dados reais |
+| 0.10.0 | 5 | Agenda e tela Hoje completa | nada |
+| 1.0.0 | | Revisão de segurança e liberação para dados reais | testar no dia a dia |
 
 ## A confirmar na etapa 2
 

@@ -31,10 +31,13 @@ import { useTheme } from "@/app/providers/theme.provider";
 import { config } from "@/shared/config/config";
 import { isDemo } from "@/shared/demo/demo-mode";
 import { cn } from "@/shared/lib/utils";
+import { vault } from "@/shared/vault/vault-session";
 import {
   ChevronsUpDown,
   CreditCard,
+  KeyRound,
   Laptop,
+  Lock,
   LogOut,
   Moon,
   Sun,
@@ -139,6 +142,18 @@ export function AppSidebar() {
 
       <SidebarFooter>
         <SidebarMenu>
+          {!isDemo && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip="Trancar o cofre"
+                className="h-11 px-3 text-base hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground"
+                onClick={vault.lock}
+              >
+                <Lock />
+                <span>Trancar</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -191,6 +206,12 @@ export function AppSidebar() {
                   </DropdownMenuRadioGroup>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
+                {!isDemo && (
+                  <DropdownMenuItem render={<Link to="/vault" onClick={closeOnMobile} />}>
+                    <KeyRound />
+                    Cofre
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem variant="destructive" onClick={() => signOut()}>
                   <LogOut />
                   {isDemo ? "Sair da demonstração" : "Sair da conta"}

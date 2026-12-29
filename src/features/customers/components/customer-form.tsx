@@ -45,11 +45,13 @@ export function CustomerForm({
   const isSingle = billingType === BillingPlanType.SINGLE;
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+    // Sem isto, o navegador guardaria os dados do paciente e os ofereceria em outros formulários.
+    <form onSubmit={onSubmit} className="space-y-4" autoComplete="off" noValidate>
       <div className="space-y-1.5">
         <Label htmlFor="name">Nome completo *</Label>
         <Input
           id="name"
+          autoComplete="off"
           placeholder="Ex: Mariana Silva"
           disabled={isPending}
           aria-invalid={!!errors.name}
@@ -64,6 +66,7 @@ export function CustomerForm({
           <Input
             id="email"
             type="email"
+            autoComplete="off"
             placeholder="paciente@exemplo.com"
             disabled={isPending}
             aria-invalid={!!errors.email}
@@ -77,6 +80,7 @@ export function CustomerForm({
           <Input
             id="phone"
             type="tel"
+            autoComplete="off"
             placeholder="(11) 98765-4321"
             disabled={isPending}
             {...register("phone")}

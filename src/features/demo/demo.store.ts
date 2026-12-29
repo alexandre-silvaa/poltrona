@@ -115,7 +115,6 @@ export function createDemoStore(today: string): DemoStore {
       occurrences_per_month: patient.sessions ?? null,
       start_date: startDate,
       end_date: null,
-      notes: null,
       is_active: true,
       created_at: createdAt,
       updated_at: createdAt,

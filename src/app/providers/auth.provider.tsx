@@ -9,6 +9,7 @@ import type { User, Session } from "@supabase/supabase-js";
 import { DEMO_OWNER_ID } from "@/features/demo/demo.store";
 import { exitDemo, isDemo } from "@/shared/demo/demo-mode";
 import { supabase } from "@/shared/infrastructure/supabase/supabase.client";
+import { vault } from "@/shared/vault/vault-session";
 import { createAccountGuard } from "./account-guard";
 
 type AuthContextValue = {
@@ -54,6 +55,8 @@ function SupabaseAuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   const signOut = async () => {
+    // Antes de falar com o servidor: sem internet, o cofre tranca do mesmo jeito.
+    vault.lock();
     await supabase.auth.signOut();
   };
 

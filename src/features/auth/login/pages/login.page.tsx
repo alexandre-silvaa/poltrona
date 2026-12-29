@@ -23,6 +23,14 @@ export function LoginPage() {
       }
     >
       <LoginForm />
+      <p>
+        <Link
+          to="/forgot-password"
+          className="font-semibold text-primary underline underline-offset-4 hover:no-underline"
+        >
+          Esqueci minha senha
+        </Link>
+      </p>
       <p className="text-muted-foreground">
         Ainda não tem conta?{" "}
         <Link

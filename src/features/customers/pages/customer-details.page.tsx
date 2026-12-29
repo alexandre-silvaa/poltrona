@@ -98,6 +98,13 @@ function CustomerDetails({ customer }: { customer: CustomerWithBillingPlan }) {
         </div>
       </div>
 
+      {customer.unreadable && (
+        <p role="alert" className="max-w-[70ch] rounded-md border border-danger/40 p-4 text-base">
+          O conteúdo deste registro não abre com a chave do seu cofre. Ele pode ter sido alterado
+          fora da Poltrona. A edição está bloqueada para não apagar o que está guardado.
+        </p>
+      )}
+
       <nav aria-label="Partes do paciente" className="flex gap-6 border-b border-border">
         {CUSTOMER_TABS.map(({ value, label }) => {
           const isActive = value === activeTab;
@@ -125,7 +132,11 @@ function CustomerDetails({ customer }: { customer: CustomerWithBillingPlan }) {
         <RegistrationTab customer={customer} onEdit={openEdit} />
       )}
 
-      <CustomerFormDialog open={isEditOpen} onOpenChange={setIsEditOpen} customer={customer} />
+      <CustomerFormDialog
+        open={isEditOpen && !customer.unreadable}
+        onOpenChange={setIsEditOpen}
+        customer={customer}
+      />
     </div>
   );
 }
@@ -212,7 +223,9 @@ function RegistrationTab({ customer, onEdit }: TabProps) {
       </Section>
 
       <div className="flex flex-wrap gap-2 px-5 py-4 sm:px-6">
-        <Button onClick={onEdit}>Editar cadastro</Button>
+        <Button disabled={customer.unreadable} onClick={onEdit}>
+          Editar cadastro
+        </Button>
         <Button
           variant="outline"
           loading={setActive.isPending}

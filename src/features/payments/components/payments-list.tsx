@@ -124,7 +124,7 @@ export function PaymentsList({
                 className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3 sm:px-6"
               >
                 <div className="min-w-44 flex-1">
-                  <CustomerLink payment={payment} className="-my-2 block py-2 text-base font-semibold" />
+                  <CustomerLink payment={payment} className="-my-2.5 block py-2.5 text-base font-semibold" />
                   <p
                     className={cn(
                       "tabular-nums",
@@ -148,7 +148,7 @@ export function PaymentsList({
                 <li key={payment.id} className="flex items-start gap-3 p-4">
                   <div className="min-w-0 flex-1 space-y-1">
                     {showCustomer && (
-                      <CustomerLink payment={payment} className="-my-2 block truncate py-2 text-sm font-medium" />
+                      <CustomerLink payment={payment} className="-my-3 block truncate py-3 text-sm font-medium" />
                     )}
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-foreground">
@@ -187,9 +187,9 @@ export function PaymentsList({
                       {showCustomer && (
                         <TableCell className="pl-4">
                           <CustomerLink payment={payment} className="text-sm font-medium" />
-                          {payment.notes && (
+                          {(payment.notes || payment.unreadable) && (
                             <p className="max-w-56 truncate text-xs text-muted-foreground">
-                              {payment.notes}
+                              {payment.notes ?? "Observação que não abre"}
                             </p>
                           )}
                         </TableCell>

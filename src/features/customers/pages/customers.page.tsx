@@ -117,6 +117,7 @@ export function CustomersPage() {
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
+              autoComplete="off"
               placeholder="Buscar por nome ou e-mail..."
               aria-label="Buscar pacientes"
               value={searchTerm}
@@ -222,6 +223,7 @@ export function CustomersPage() {
                       variant="ghost"
                       size="icon"
                       aria-label={`Editar ${customer.name}`}
+                      disabled={customer.unreadable}
                       onClick={() => openEdit(customer)}
                     >
                       <Edit2 className="size-4" />
@@ -313,6 +315,7 @@ export function CustomersPage() {
                             variant="ghost"
                             size="icon-sm"
                             aria-label={`Editar ${customer.name}`}
+                            disabled={customer.unreadable}
                             onClick={(e) => {
                               e.stopPropagation();
                               openEdit(customer);

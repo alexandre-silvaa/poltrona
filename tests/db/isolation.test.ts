@@ -1,22 +1,41 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ANA, BIA, createDatabase, generate, queryAs, saveCustomer } from "./database";
+import { ANA, BIA, createDatabase, generate, queryAs, saveCustomer, SEALED } from "./database";
 
-let db: PGlite;
-let customerId: string;
-let planId: string;
+describe.each(["new", "panel"] as const)("isolamento entre usuários (banco: %s)", (origin) => {
+  let db: PGlite;
+  let customerId: string;
+  let planId: string;
 
-beforeAll(async () => {
-  db = await createDatabase();
-  ({ customerId, planId } = await saveCustomer(db, ANA));
-  await generate(db, ANA, planId, "2026-03-01");
-  return () => db.close();
-});
+  beforeAll(async () => {
+    db = await createDatabase(origin);
+    ({ customerId, planId } = await saveCustomer(db, ANA));
+    await generate(db, ANA, planId, "2026-03-01");
+    return () => db.close();
+  });
 
-describe("isolamento entre usuários", () => {
   it.each(["customers", "billing_plans", "payments"])("não mostra %s de outra conta", async (table) => {
     expect(await queryAs(db, ANA, `select id from public.${table}`)).toHaveLength(1);
     expect(await queryAs(db, BIA, `select id from public.${table}`)).toEqual([]);
+  });
+
+  it("só tem as regras das migrations, com o RLS ligado", async () => {
+    const { rows } = await db.query(
+      `select tablename, policyname from pg_policies
+       where schemaname = 'public' and policyname <> tablename || '_' || lower(cmd) || '_own'`,
+    );
+    const { rows: open } = await db.query(
+      `select relname from pg_class
+       where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`,
+    );
+
+    expect(rows).toEqual([]);
+    expect(open).toEqual([]);
+  });
+
+  it("não apaga cobrança, nem a própria", async () => {
+    await queryAs(db, ANA, "delete from public.payments");
+    expect(await queryAs(db, ANA, "select id from public.payments")).toHaveLength(1);
   });
 
   it("não altera dados de outra conta", async () => {
@@ -34,8 +53,8 @@ describe("isolamento entre usuários", () => {
         db,
         BIA,
         `select public.save_customer_with_billing_plan(
-           $1, 'Invasão', '', '', '', 'PACKAGE', 1, 'TOTAL', 1, '2026-01-01')`,
-        [customerId],
+           $1, false, $2, 'PACKAGE', 1, 'TOTAL', 1, '2026-01-01')`,
+        [customerId, SEALED],
       ),
     ).rejects.toThrow("customer not found");
   });
@@ -57,7 +76,7 @@ describe("isolamento entre usuários", () => {
 
   it("não cria registro em nome de outra pessoa", async () => {
     await expect(
-      queryAs(db, BIA, "insert into public.customers (owner_id, name) values ($1, 'X')", [ANA]),
+      queryAs(db, BIA, "insert into public.customers (owner_id, sealed) values ($1, $2)", [ANA, SEALED]),
     ).rejects.toThrow("row-level security");
   });
 

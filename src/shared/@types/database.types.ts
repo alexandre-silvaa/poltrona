@@ -23,7 +23,6 @@ export type Database = {
           end_date: string | null;
           id: string;
           is_active: boolean;
-          notes: string | null;
           occurrences_per_month: number | null;
           owner_id: string;
           start_date: string;
@@ -38,7 +37,6 @@ export type Database = {
           end_date?: string | null;
           id?: string;
           is_active?: boolean;
-          notes?: string | null;
           occurrences_per_month?: number | null;
           owner_id?: string;
           start_date: string;
@@ -53,7 +51,6 @@ export type Database = {
           end_date?: string | null;
           id?: string;
           is_active?: boolean;
-          notes?: string | null;
           occurrences_per_month?: number | null;
           owner_id?: string;
           start_date?: string;
@@ -73,35 +70,26 @@ export type Database = {
       customers: {
         Row: {
           created_at: string;
-          email: string | null;
           id: string;
           is_active: boolean;
-          name: string;
-          notes: string | null;
           owner_id: string;
-          phone: string | null;
+          sealed: string;
           updated_at: string;
         };
         Insert: {
           created_at?: string;
-          email?: string | null;
           id?: string;
           is_active?: boolean;
-          name: string;
-          notes?: string | null;
           owner_id?: string;
-          phone?: string | null;
+          sealed: string;
           updated_at?: string;
         };
         Update: {
           created_at?: string;
-          email?: string | null;
           id?: string;
           is_active?: boolean;
-          name?: string;
-          notes?: string | null;
           owner_id?: string;
-          phone?: string | null;
+          sealed?: string;
           updated_at?: string;
         };
         Relationships: [];
@@ -162,11 +150,11 @@ export type Database = {
           customer_id: string;
           due_date: string;
           id: string;
-          notes: string | null;
           owner_id: string;
           paid_at: string | null;
           payment_method: string | null;
           reference_month: string | null;
+          sealed: string | null;
           sequence: number | null;
           status: string;
           updated_at: string;
@@ -178,11 +166,11 @@ export type Database = {
           customer_id: string;
           due_date: string;
           id?: string;
-          notes?: string | null;
           owner_id?: string;
           paid_at?: string | null;
           payment_method?: string | null;
           reference_month?: string | null;
+          sealed?: string | null;
           sequence?: number | null;
           status?: string;
           updated_at?: string;
@@ -194,11 +182,11 @@ export type Database = {
           customer_id?: string;
           due_date?: string;
           id?: string;
-          notes?: string | null;
           owner_id?: string;
           paid_at?: string | null;
           payment_method?: string | null;
           reference_month?: string | null;
+          sealed?: string | null;
           sequence?: number | null;
           status?: string;
           updated_at?: string;
@@ -303,6 +291,29 @@ export type Database = {
           },
         ];
       };
+      vault_keys: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          owner_id: string;
+          version: number;
+          wrapped: Json;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          owner_id?: string;
+          version: number;
+          wrapped: Json;
+        };
+        // A tabela só aceita leitura e inclusão.
+        Update: {
+          [_ in never]: never;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -329,11 +340,9 @@ export type Database = {
       };
       save_customer_with_billing_plan: {
         Args: {
-          p_customer_id: string | null;
-          p_name: string;
-          p_email: string | null;
-          p_phone: string | null;
-          p_notes: string | null;
+          p_customer_id: string;
+          p_is_new: boolean;
+          p_sealed: string;
           p_plan_type: string;
           p_amount: number;
           p_amount_mode: string;
@@ -342,13 +351,10 @@ export type Database = {
         };
         Returns: {
           created_at: string;
-          email: string | null;
           id: string;
           is_active: boolean;
-          name: string;
-          notes: string | null;
           owner_id: string;
-          phone: string | null;
+          sealed: string;
           updated_at: string;
         };
       };

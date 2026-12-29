@@ -1,5 +1,6 @@
 import type { DemoStore } from "@/features/demo/demo.store";
 import type { Customer, CustomerWithBillingPlan } from "../types/customer.types";
+import { byName, findCustomers } from "./customer.query";
 import type { CustomerRepository } from "./customer.repository";
 
 export function createDemoCustomerRepository(store: DemoStore): CustomerRepository {
@@ -11,9 +12,6 @@ export function createDemoCustomerRepository(store: DemoStore): CustomerReposito
     return { ...customer, billingPlan: plan ? { ...plan } : null };
   };
 
-  const byName = (a: { name: string }, b: { name: string }) =>
-    a.name.localeCompare(b.name, "pt-BR");
-
   const find = (id: string) => {
     const customer = store.customers.find((current) => current.id === id);
     if (!customer) {
@@ -24,34 +22,7 @@ export function createDemoCustomerRepository(store: DemoStore): CustomerReposito
   };
 
   return {
-    async list({ page, pageSize, filters }) {
-      const search = filters?.search?.trim().toLowerCase();
-      const found = store.customers
-        .map(withPlan)
-        .filter(
-          (customer) =>
-            (!search ||
-              customer.name.toLowerCase().includes(search) ||
-              customer.email?.toLowerCase().includes(search)) &&
-            (filters?.isActive === undefined ||
-              filters.isActive === "all" ||
-              customer.is_active === filters.isActive) &&
-            (!filters?.billingType ||
-              filters.billingType === "all" ||
-              customer.billingPlan?.type === filters.billingType),
-        )
-        .sort(byName);
-
-      return {
-        data: found.slice((page - 1) * pageSize, page * pageSize),
-        pagination: {
-          page,
-          pageSize,
-          total: found.length,
-          totalPages: Math.ceil(found.length / pageSize),
-        },
-      };
-    },
+    list: async (params) => findCustomers(store.customers.map(withPlan), params),
 
     getById: async (id) => withPlan(find(id)),
 
@@ -105,7 +76,6 @@ export function createDemoCustomerRepository(store: DemoStore): CustomerReposito
           owner_id: store.ownerId,
           customer_id: customer.id,
           end_date: null,
-          notes: null,
           is_active: true,
           created_at: now,
           ...planFields,
