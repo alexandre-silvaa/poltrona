@@ -6,7 +6,7 @@ Controle de pacientes e pagamentos para quem atende por conta própria: psicanal
 
 Quem atende sozinho costuma controlar pagamentos em planilha ou caderno, e perde de vista três respostas simples: **quem já pagou, quem está devendo e quanto entrou no mês**. O Poltrona responde às três na primeira tela.
 
-**Ver sem criar conta:** https://psi-payments.vercel.app/demo (pacientes inventados)
+**Ver sem criar conta:** https://usepoltrona.vercel.app/demo (pacientes inventados)
 
 ![Tela Hoje, com o que entrou no mês, o que está em atraso e os próximos vencimentos](docs/imagens/hoje.png)
 
