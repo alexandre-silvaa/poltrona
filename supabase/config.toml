@@ -243,7 +243,7 @@ otp_expiry = 3600
 # sender_name = "Admin"
 
 [auth.email.template.recovery]
-subject = "Código para trocar sua senha do Poltrona"
+subject = "Código para trocar sua senha da Poltrona"
 content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize email template
