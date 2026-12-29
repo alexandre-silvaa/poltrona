@@ -129,7 +129,7 @@ A cópia de segurança também serve de saída: contém tudo e abre fora do Supa
 
 **Recibo.** Gerado no navegador, a partir de um pagamento registrado. Se a pessoa era menor de idade na data do pagamento, sai no nome do responsável. O texto segue o modelo do dono do projeto, que ainda será enviado sem dados reais.
 
-**Agenda.** Semana com blocos de 50 minutos, horário fixo semanal e situação da sessão: marcada, aconteceu, faltou ou desmarcada. Ao existir, a tela Hoje ganha a linha do tempo e a lista de evoluções que faltam.
+**Agenda.** Semana com os dias da semana e horários de 1 hora, horário fixo semanal e situação da sessão: marcada, aconteceu, faltou ou desmarcada. Ao existir, a tela Hoje ganha a linha do tempo e a lista de evoluções que faltam.
 
 **Celular.** Todas as telas funcionam a partir de 360 px. O site tem ícone para a tela inicial, sem modo offline.
 
@@ -142,11 +142,11 @@ A etapa 1 foi ao ar na 0.2.0. As seguintes viram versões menores, cada uma com 
 | 0.3.0 | 2 | Tabelas principais em migration, senha esquecida, política de conteúdo, banco que não pausa | estrutura do banco real; e-mail próprio para valer no ar |
 | 0.4.0 | 2 | Cofre: frase, código impresso, tranca, pacientes e observações cifrados | confirmar a limpeza dos registros de teste |
 | 0.5.0 | 2 | Cópia de segurança: baixar e restaurar | nada |
-| 0.6.0 | 2 | Perfil profissional e responsável | nada |
-| 0.7.0 | 2 | Aparelhos autorizados e frase recuperada com código por e-mail | e-mail próprio |
+| 0.6.0 | 5 | Agenda e tela Hoje com a linha do tempo | nada |
+| 0.7.0 | 2 | Perfil profissional e responsável | nada |
 | 0.8.0 | 3 | Evolução; remove o assistente de IA | confirmar a remoção |
 | 0.9.0 | 4 | Recibo em PDF e DOCX | modelos sem dados reais |
-| 0.10.0 | 5 | Agenda e tela Hoje completa | nada |
+| 0.10.0 | 2 | Aparelhos autorizados e frase recuperada com código por e-mail | e-mail próprio |
 | 1.0.0 | | Revisão de segurança e liberação para dados reais | testar no dia a dia |
 
 ## A confirmar na etapa 2

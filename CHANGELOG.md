@@ -2,6 +2,23 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. A numeração segue o [versionamento semântico](https://semver.org/lang/pt-BR/). A `1.0.0` sai quando o Poltrona estiver pronto para dados reais de pacientes, com o cofre cifrado e a cópia de segurança.
 
+## 0.5.0 (29/12/2026)
+
+### Novo
+
+- **Cópia de segurança:** baixa um arquivo cifrado com pacientes, planos, cobranças e observações. Abre com a frase ou o código do dia, mesmo sem o servidor.
+- Conferir uma cópia mostra a data e os totais, sem mudar nada na conta.
+- Restaurar em uma conta sem pacientes, tudo ou nada.
+- A tela Hoje avisa quando a última cópia tem mais de 30 dias.
+
+### Corrigido
+
+- Erros nas janelas do cofre não aparecem mais em dobro.
+
+### Atenção ao atualizar
+
+- Exige a migration `20261229180000_backup.sql`. Ela só acrescenta: pode ser aplicada antes de publicar o site.
+
 ## 0.4.0 (29/12/2026)
 
 ### Novo

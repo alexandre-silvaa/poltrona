@@ -20,6 +20,7 @@ Quem atende sozinho costuma controlar pagamentos em planilha ou caderno, e perde
 - **Cobranças:** gera as do mês a partir dos planos, registra pagamento, cancela e reabre.
 - **Hoje:** recebido no mês, a receber, em atraso e próximos vencimentos, com o registro do pagamento ali mesmo.
 - **Cofre:** nome, contato e observações são cifrados no navegador, com uma frase que só a pessoa conhece. Veja [Como o cofre funciona](#como-o-cofre-funciona).
+- **Cópia de segurança:** um arquivo cifrado com tudo o que está na conta, que pode ser restaurado em outra conta.
 - **Demonstração:** o sistema inteiro com dados inventados, sem login.
 - **Conta:** login com senha forte, senha recuperada com código por e-mail, tema claro e escuro.
 
@@ -57,9 +58,19 @@ O repositório também tem um assistente de IA para relatórios de sessão, **de
 - **O login ainda permite estragar.** Quem descobrir a senha da conta não lê os pacientes, mas pode gravar por cima deles, e não há histórico para desfazer.
 - **Trancar descarta o que não foi salvo.** Vale para a tranca por falta de uso também.
 - **O servidor pode esconder ou voltar no tempo.** Ele não lê nem falsifica um conteúdo, mas pode devolver uma versão anterior dele.
-- **Sem a frase e sem o código, não há recuperação.** Nem para quem administra.
+- **Sem a frase e sem o código, não há recuperação.** Nem para quem administra, nem com a cópia de segurança.
 
 A cifra ainda não passou por auditoria externa. Até a versão 1.0.0, use só dados inventados.
+
+### Cópia de segurança
+
+Em **Cofre → Baixar cópia**, a pessoa recebe um arquivo com pacientes, planos, cobranças e observações. O arquivo inteiro é cifrado, inclusive valores e datas, e leva as cópias embrulhadas da chave: abre sem depender do servidor, com a frase ou o código de recuperação **do dia em que foi baixado**.
+
+- Antes de entregar o arquivo, o navegador o abre de novo e compara com os dados da conta.
+- **Abrir uma cópia** mostra a data e os totais sem mudar nada. Serve para conferir se o arquivo está bom.
+- A restauração só funciona em conta sem pacientes, vai tudo ou nada, e cifra de novo com a chave da conta atual.
+- A tela Hoje avisa quando a última cópia tem mais de 30 dias.
+- Guarde o arquivo fora do aparelho. Quem o tiver pode tentar adivinhar a frase sem limite de tentativas, então a força da frase é a proteção.
 
 ## Testes
 
@@ -120,10 +131,9 @@ npm run dev
 
 Planejado, ainda não existe:
 
-1. **Cópia de segurança:** baixar tudo em um arquivo cifrado e restaurar.
+1. **Agenda** da semana.
 2. **Evolução das sessões**, com texto formatado.
 3. **Recibos** em PDF e DOCX, inclusive com responsável.
-4. **Agenda** da semana.
 
 O desenho completo está em [docs/superpowers/specs](docs/superpowers/specs/2026-12-28-poltrona-design.md).
 

@@ -53,6 +53,27 @@ beforeEach(async () => {
   vault.lock();
 });
 
+describe("chaves para a cópia de segurança", () => {
+  it("leva a cópia da frase que abriu e a do código mais recente", async () => {
+    await access.changePassphrase(FIRST, SECOND);
+    const newCode = generateRecoveryCode();
+    await access.replaceRecoveryCode(SECOND, newCode);
+    const [newest, oldest] = memory.keys.passphrase;
+
+    expect(await access.exportKeys(SECOND)).toEqual({
+      passphrase: newest!.wrapped,
+      recovery: memory.keys.recovery[0]!.wrapped,
+    });
+    expect((await access.exportKeys(FIRST)).passphrase).toEqual(oldest!.wrapped);
+  });
+
+  it("não entrega nada com a frase errada, nem abre o cofre", async () => {
+    await expect(access.exportKeys(SECOND)).rejects.toMatchObject({ code: "vault_wrong_secret" });
+    await access.exportKeys(FIRST);
+    expect(vault.isOpen()).toBe(false);
+  });
+});
+
 describe("abrir o cofre", () => {
   it("criar já deixa aberto e grava as duas cópias", async () => {
     const other = createVaultSession();

@@ -26,6 +26,7 @@ import {
   TableRow,
 } from "@/shared/components/ui/table";
 import { ListPagination } from "@/shared/components/list-pagination/list-pagination";
+import { isDemo } from "@/shared/demo/demo-mode";
 import { cn } from "@/shared/lib/utils";
 import type { BillingPlanType } from "@/shared/types/domain.enums";
 import { CustomerAvatar } from "../components/customer-avatar";
@@ -187,10 +188,22 @@ export function CustomersPage() {
               }
               action={
                 !hasActiveFilters && (
-                  <Button size="sm" onClick={() => setDialogState({ open: true, customer: null })}>
-                    <Plus className="size-3.5" />
-                    Cadastrar primeiro paciente
-                  </Button>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button size="sm" onClick={() => setDialogState({ open: true, customer: null })}>
+                      <Plus className="size-3.5" />
+                      Cadastrar primeiro paciente
+                    </Button>
+                    {!isDemo && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        nativeButton={false}
+                        render={<Link to="/vault" />}
+                      >
+                        Restaurar uma cópia
+                      </Button>
+                    )}
+                  </div>
                 )
               }
             />

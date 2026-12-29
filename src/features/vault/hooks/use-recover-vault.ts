@@ -15,6 +15,7 @@ export function useRecoverVault() {
 
   const mutation = useAppMutation({
     gcTime: 0,
+    meta: { showsOwnError: true },
     mutationFn: ({ code, passphrase }: RecoverFormData) => access.recover(code, passphrase),
     onSuccess: ({ isPassphraseSaved }) => {
       if (isPassphraseSaved) toast.success("Cofre aberto. A frase nova já vale.");

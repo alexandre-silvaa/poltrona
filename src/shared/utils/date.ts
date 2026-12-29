@@ -7,6 +7,11 @@ export function formatLongDay(date: Date) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** "29 de dezembro de 2026" */
+export function formatFullDay(date: Date) {
+  return format(date, "d 'de' MMMM 'de' yyyy", { locale: ptBR });
+}
+
 /** "dezembro", ou "janeiro de 2027" quando o ano não é o atual. */
 export function formatMonth(date: Date, today = new Date()) {
   return format(date, isSameYear(date, today) ? "MMMM" : "MMMM 'de' yyyy", { locale: ptBR });

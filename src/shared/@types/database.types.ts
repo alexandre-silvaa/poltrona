@@ -14,6 +14,21 @@ export type Database = {
   };
   public: {
     Tables: {
+      backup_status: {
+        Row: {
+          last_backup_at: string;
+          owner_id: string;
+        };
+        Insert: {
+          last_backup_at: string;
+          owner_id?: string;
+        };
+        Update: {
+          last_backup_at?: string;
+          owner_id?: string;
+        };
+        Relationships: [];
+      };
       billing_plans: {
         Row: {
           amount: number;
@@ -337,6 +352,10 @@ export type Database = {
           overdue_total: number;
           overdue_count: number;
         }[];
+      };
+      restore_backup: {
+        Args: { p_customers: Json; p_plans: Json; p_payments: Json };
+        Returns: number;
       };
       save_customer_with_billing_plan: {
         Args: {
