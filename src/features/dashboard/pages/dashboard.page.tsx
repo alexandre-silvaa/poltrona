@@ -5,7 +5,9 @@ import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { isDemo } from "@/shared/demo/demo-mode";
 import { formatLongDay } from "@/shared/utils/date";
+import { BackupReminder } from "@/features/backup/components/backup-reminder";
 import { useActiveCustomersCount } from "@/features/customers/hooks/use-active-customers-count";
 import { GeneratePaymentsDialog } from "@/features/payments/components/generate-payments-dialog";
 import { PaymentMonthPanel } from "@/features/payments/components/payment-month-panel";
@@ -33,6 +35,8 @@ export function DashboardPage() {
           Gerar cobranças do mês
         </Button>
       </div>
+
+      {!isDemo && <BackupReminder />}
 
       <PaymentMonthPanel
         reference={reference}

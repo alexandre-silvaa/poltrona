@@ -5,12 +5,16 @@ import { Card } from "@/shared/components/ui/card";
 import { Label } from "@/shared/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-select";
 import { isDemo } from "@/shared/demo/demo-mode";
+import { DownloadBackupDialog } from "@/features/backup/components/download-backup-dialog";
+import { RestoreBackupDialog } from "@/features/backup/components/restore-backup-dialog";
+import { useLastBackup } from "@/features/backup/hooks/use-backup-status";
+import { formatFullDay } from "@/shared/utils/date";
 import { ChangePassphraseDialog } from "../components/change-passphrase-dialog";
 import { NewRecoveryCodeDialog } from "../components/new-recovery-code-dialog";
 import { getIdleMinutes, IDLE_MINUTES_OPTIONS, setIdleMinutes } from "../lib/idle-minutes";
 
 export function VaultSettingsPage() {
-  const [dialog, setDialog] = useState<"passphrase" | "code" | null>(null);
+  const [dialog, setDialog] = useState<"passphrase" | "code" | "download" | "restore" | null>(null);
   const [minutes, setMinutes] = useState(getIdleMinutes);
   const close = () => setDialog(null);
 
@@ -65,17 +69,41 @@ export function VaultSettingsPage() {
             Criar outro código
           </Button>
         </Section>
+
+        <Section title="Cópia de segurança" description={<LastBackup />}>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setDialog("download")}>
+              Baixar cópia
+            </Button>
+            <Button variant="outline" onClick={() => setDialog("restore")}>
+              Abrir uma cópia
+            </Button>
+          </div>
+        </Section>
       </Card>
 
       <ChangePassphraseDialog open={dialog === "passphrase"} onClose={close} />
       <NewRecoveryCodeDialog open={dialog === "code"} onClose={close} />
+      <DownloadBackupDialog open={dialog === "download"} onClose={close} />
+      <RestoreBackupDialog open={dialog === "restore"} onClose={close} />
     </div>
   );
 }
 
+function LastBackup() {
+  const { data } = useLastBackup();
+  const last =
+    data === undefined
+      ? ""
+      : data === null
+        ? " Você ainda não baixou nenhuma."
+        : ` A última foi baixada em ${formatFullDay(new Date(data))}.`;
+  return <>Um arquivo cifrado com tudo o que está na conta.{last}</>;
+}
+
 interface SectionProps {
   title: string;
-  description: string;
+  description: ReactNode;
   children: ReactNode;
 }
 
