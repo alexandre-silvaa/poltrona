@@ -16,7 +16,16 @@ export function useRecoverVault() {
   const mutation = useAppMutation({
     gcTime: 0,
     mutationFn: ({ code, passphrase }: RecoverFormData) => access.recover(code, passphrase),
-    onSuccess: () => toast.success("Cofre aberto. A frase nova já vale."),
+    onSuccess: ({ isPassphraseSaved }) => {
+      if (isPassphraseSaved) toast.success("Cofre aberto. A frase nova já vale.");
+      else {
+        toast.warning("O cofre abriu, mas a frase nova não foi salva.", {
+          description: "Guarde o código: você vai precisar dele de novo para abrir e escolher a frase.",
+          duration: Infinity,
+          closeButton: true,
+        });
+      }
+    },
     onError: (error) => form.setError("code", { message: getErrorMessage(error) }),
   });
 

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useAppMutation } from "@/shared/hooks/use-app-mutation";
 import { getErrorMessage } from "@/shared/infrastructure/supabase/supabase-errors";
 import { changePassphraseSchema, type ChangePassphraseFormData } from "../schemas/vault.schema";
+import { vaultKeys } from "../lib/forget-opened-data";
 import { useVaultAccess } from "./use-vault-access";
 
 export function useChangePassphrase(onDone: () => void) {
@@ -14,6 +15,7 @@ export function useChangePassphrase(onDone: () => void) {
   });
 
   const mutation = useAppMutation({
+    mutationKey: vaultKeys.change,
     gcTime: 0,
     mutationFn: ({ current, passphrase }: ChangePassphraseFormData) =>
       access.changePassphrase(current, passphrase),

@@ -6,7 +6,6 @@ import { Button } from "@/shared/components/ui/button";
 import { isDemo } from "@/shared/demo/demo-mode";
 import { vault } from "@/shared/vault/vault-session";
 import { useVaultExists } from "../hooks/use-vault-access";
-import { useVaultLock } from "../hooks/use-vault-lock";
 import { CreateVault } from "./create-vault";
 import { OpenVault } from "./open-vault";
 import { SignOutButton } from "./sign-out-button";
@@ -18,12 +17,7 @@ export function VaultGate() {
 
 function AccountVaultGate() {
   const isOpen = useSyncExternalStore(vault.subscribe, vault.isOpen);
-  return isOpen ? <Unlocked /> : <Locked />;
-}
-
-function Unlocked() {
-  useVaultLock();
-  return <Outlet />;
+  return isOpen ? <Outlet /> : <Locked />;
 }
 
 function Locked() {

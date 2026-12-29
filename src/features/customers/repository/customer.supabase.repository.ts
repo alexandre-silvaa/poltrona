@@ -43,6 +43,13 @@ export function createSupabaseCustomerRepository(client: SupabaseClient<Database
     return { ...(await toCustomer(row)), billingPlan: latestPlan(billing_plans) };
   }
 
+  /** O que já está guardado. Falha se não abrir: gravar por cima apagaria o original. */
+  async function readContent(id: string): Promise<CustomerContent> {
+    const { data, error } = await client.from("customers").select("sealed").eq("id", id).single();
+    if (error) throw error;
+    return vault.unseal<CustomerContent>("customers", id, data.sealed);
+  }
+
   async function loadAll({ onlyActive = false } = {}): Promise<CustomerWithBillingPlan[]> {
     const rows = await fetchAll((from, to) => {
       const query = client
@@ -101,6 +108,8 @@ export function createSupabaseCustomerRepository(client: SupabaseClient<Database
       // A cifra é amarrada ao id, então ele nasce aqui, e não no banco.
       const customerId = id ?? crypto.randomUUID();
       const content: CustomerContent = {
+        // Uma aba aberta na versão anterior não pode apagar campos que ela não conhece.
+        ...(id ? await readContent(id) : null),
         name: data.name,
         email: data.email || null,
         phone: data.phone || null,

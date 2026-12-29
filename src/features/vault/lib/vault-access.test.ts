@@ -72,6 +72,17 @@ describe("abrir o cofre", () => {
     expect(vault.isOpen()).toBe(false);
   });
 
+  it("repetir a criação depois de uma resposta perdida abre o cofre que já foi criado", async () => {
+    await access.create(FIRST, code);
+    expect(await canRead()).toBe(true);
+    expect([memory.keys.passphrase.length, memory.keys.recovery.length]).toEqual([1, 1]);
+  });
+
+  it("não diz que deu certo se só a frase for igual: o código recém-mostrado não valeria", async () => {
+    await expect(access.create(FIRST, generateRecoveryCode())).rejects.toMatchObject({ code: "23505" });
+    expect(vault.isOpen()).toBe(false);
+  });
+
   it("não cria outro cofre por cima", async () => {
     await expect(access.create(SECOND, generateRecoveryCode())).rejects.toMatchObject({ code: "23505" });
     expect(vault.isOpen()).toBe(false);
@@ -102,12 +113,23 @@ describe("trocar a frase", () => {
 
 describe("código de recuperação", () => {
   it("abre sem a frase e já define uma nova", async () => {
-    expect(await access.recover(code, SECOND)).toEqual({ usedOldSecret: false });
+    expect(await access.recover(code, SECOND)).toEqual({ usedOldSecret: false, isPassphraseSaved: true });
     expect(await canRead()).toBe(true);
     vault.lock();
     await access.openWithPassphrase(SECOND);
     expect(await canRead()).toBe(true);
   });
+
+  it.each(["54000", "23505", undefined])(
+    "código certo abre mesmo se a frase nova não puder ser gravada (%s)",
+    async (errorCode) => {
+      memory.repository.add = async () => {
+        throw Object.assign(new Error("falhou"), { code: errorCode });
+      };
+      expect(await access.recover(code, SECOND)).toEqual({ usedOldSecret: false, isPassphraseSaved: false });
+      expect(await canRead()).toBe(true);
+    },
+  );
 
   it("recusa código errado sem gravar nada", async () => {
     await expect(access.recover(generateRecoveryCode(), SECOND)).rejects.toMatchObject({
@@ -119,12 +141,56 @@ describe("código de recuperação", () => {
   it("o código novo funciona", async () => {
     const next = generateRecoveryCode();
     await access.replaceRecoveryCode(FIRST, next);
-    expect(await access.recover(next, SECOND)).toEqual({ usedOldSecret: false });
+    expect(await access.recover(next, SECOND)).toEqual({ usedOldSecret: false, isPassphraseSaved: true });
     expect(await canRead()).toBe(true);
   });
 });
 
 describe("alguém com o login tenta destruir o acesso", () => {
+  const malformed = (real: PassphraseWrap | RecoveryWrap) => [
+    null,
+    "texto",
+    [],
+    { v: 1 },
+    { ...real, kdf: null },
+    { ...real, kdf: { ...real.kdf, salt: undefined } },
+    { ...real, kdf: { ...real.kdf, salt: [real.kdf.salt] } },
+    { ...real, kdf: { ...real.kdf, salt: 12 } },
+    { ...real, kdf: { ...real.kdf, salt: "não é base64" } },
+    { ...real, sealed: undefined },
+    { ...real, sealed: [real.sealed] },
+  ];
+
+  it("cópia malformada da frase não impede o dono de abrir", async () => {
+    const real = memory.keys.passphrase[0]!.wrapped;
+    malformed(real).forEach((wrapped, index) =>
+      memory.keys.passphrase.unshift({ version: index + 2, wrapped: wrapped as PassphraseWrap }),
+    );
+    await access.openWithPassphrase(FIRST);
+    expect(await canRead()).toBe(true);
+  });
+
+  it("cópia malformada do código não impede o dono de recuperar", async () => {
+    const real = memory.keys.recovery[0]!.wrapped;
+    malformed(real).forEach((wrapped, index) =>
+      memory.keys.recovery.unshift({ version: index + 2, wrapped: wrapped as RecoveryWrap }),
+    );
+    await access.recover(code, SECOND);
+    expect(await canRead()).toBe(true);
+  });
+
+  it("falha do aparelho não vira frase errada", async () => {
+    const broken = createVaultAccess({
+      repository: memory.repository,
+      vault,
+      ownerId: OWNER,
+      derive: async () => {
+        throw new Error("sem memória");
+      },
+    });
+    await expect(broken.openWithPassphrase(FIRST)).rejects.toThrow("sem memória");
+  });
+
   it("cópias falsas por cima não impedem o dono de abrir", async () => {
     const real = memory.keys.passphrase[0]!.wrapped;
     memory.keys.passphrase.unshift(

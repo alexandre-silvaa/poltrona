@@ -62,7 +62,13 @@ create table if not exists public.vault_keys (
   owner_id uuid not null default auth.uid() references auth.users (id),
   kind text not null check (kind in ('passphrase', 'recovery')),
   version integer not null check (version >= 1),
-  wrapped jsonb not null check (length(wrapped::text) <= 2000),
+  -- Só a forma. Uma cópia falsa bem-feita ainda entra, mas apenas não abre.
+  wrapped jsonb not null check (
+    length(wrapped::text) <= 2000
+    and jsonb_typeof(wrapped) = 'object'
+    and coalesce(jsonb_typeof(wrapped -> 'sealed') = 'string', false)
+    and coalesce(jsonb_typeof(wrapped -> 'kdf' -> 'salt') = 'string', false)
+  ),
   created_at timestamptz not null default now(),
   unique (owner_id, kind, version)
 );

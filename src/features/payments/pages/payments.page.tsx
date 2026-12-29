@@ -97,6 +97,7 @@ export function PaymentsPage() {
               <Input
                 id="payments-search"
                 type="search"
+                autoComplete="off"
                 placeholder="Buscar por nome..."
                 value={searchTerm}
                 onChange={(e) => handleSearchChange(e.target.value)}

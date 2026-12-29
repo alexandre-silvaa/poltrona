@@ -1,3 +1,4 @@
+import { useIsMutating } from "@tanstack/react-query";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -8,6 +9,7 @@ import {
   DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { useChangePassphrase } from "../hooks/use-change-passphrase";
+import { vaultKeys } from "../lib/forget-opened-data";
 import { SecretField } from "./secret-field";
 
 interface ChangePassphraseDialogProps {
@@ -16,8 +18,11 @@ interface ChangePassphraseDialogProps {
 }
 
 export function ChangePassphraseDialog({ open, onClose }: ChangePassphraseDialogProps) {
+  // Fechar no meio esconderia se a troca deu certo.
+  const isSaving = useIsMutating({ mutationKey: vaultKeys.change }) > 0;
+
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && !isSaving && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Trocar a frase</DialogTitle>
@@ -51,7 +56,7 @@ function ChangePassphraseForm({ onClose }: { onClose: () => void }) {
       <SecretField
         id="new-passphrase"
         label="Frase nova"
-        hint="Pelo menos 16 caracteres. Anote antes de trocar."
+        hint="Pelo menos 4 palavras. Anote antes de trocar."
         readOnly={isPending}
         error={errors.passphrase?.message}
         {...register("passphrase")}

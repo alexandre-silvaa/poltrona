@@ -60,11 +60,31 @@ describe("salvar paciente", () => {
     expect(saved).not.toHaveProperty("sealed");
   });
 
-  it("altera mantendo o id", async () => {
+  it("altera mantendo o id e os campos que esta versão não conhece", async () => {
     const vault = await createOpenVault();
-    const { client, requests } = createFakeSupabase(() => ({ rows: { id: "c1", sealed: "" } }));
+    const sealed = await vault.seal("customers", "c1", { ...content, name: "Antigo", guardian: { name: "Rosa" } });
+    const { client, requests } = createFakeSupabase(({ method, body }) => ({
+      rows: { id: "c1", sealed: method === "POST" ? (body as { p_sealed: string }).p_sealed : sealed },
+    }));
+
     await createSupabaseCustomerRepository(client, vault).save(input, "c1");
-    expect(requests[0]!.body).toMatchObject({ p_customer_id: "c1", p_is_new: false });
+
+    const body = requests.at(-1)!.body as Record<string, string>;
+    expect(body).toMatchObject({ p_customer_id: "c1", p_is_new: false });
+    expect(await vault.unseal("customers", "c1", body.p_sealed!)).toEqual({
+      ...content,
+      guardian: { name: "Rosa" },
+    });
+  });
+
+  it("não grava por cima de um registro que não abre", async () => {
+    const vault = await createOpenVault();
+    const sealed = await vault.seal("customers", "outro", content);
+    const { client, requests } = createFakeSupabase(() => ({ rows: { id: "c1", sealed } }));
+    await expect(createSupabaseCustomerRepository(client, vault).save(input, "c1")).rejects.toMatchObject({
+      code: "vault_unreadable",
+    });
+    expect(requests.map(({ method }) => method)).toEqual(["GET"]);
   });
 
   it("não envia nada com o cofre trancado", async () => {

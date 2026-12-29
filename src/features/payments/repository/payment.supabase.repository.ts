@@ -73,7 +73,8 @@ export function createSupabasePaymentRepository(client: SupabaseClient<Database>
     return customers.filter(({ name }) => matchesSearch(search, name)).map(({ id }) => id);
   }
 
-  return {  async list(
+  return {
+    async list(
       params: PaginationParams<PaymentFilters>,
     ): Promise<PaginatedResponse<Payment>> {
       const { page, pageSize, filters } = params;

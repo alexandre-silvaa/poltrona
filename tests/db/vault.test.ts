@@ -3,7 +3,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { ANA, BIA, applyMigrations, createDatabase, queryAs, saveCustomer, SEALED } from "./database";
 
 const VAULT_MIGRATION = "20261229120000_vault.sql";
-const WRAPPED = JSON.stringify({ v: 1, kdf: { name: "argon2id" }, sealed: SEALED });
+const SALT = "A".repeat(22);
+const WRAPPED = JSON.stringify({ v: 1, kdf: { name: "argon2id", salt: SALT }, sealed: SEALED });
 
 let db: PGlite;
 
@@ -87,10 +88,24 @@ describe("cópias da chave do cofre", () => {
     await expect(addKey(BIA, "recovery", 51)).rejects.toMatchObject({ code: "54000" });
   });
 
+  it.each([
+    ["nula", null],
+    ["lista", []],
+    ["texto", "texto"],
+    ["vazia", {}],
+    ["sem a conta", { sealed: SEALED }],
+    ["sem conteúdo", { kdf: { salt: SALT } }],
+    ["sem sal", { kdf: {}, sealed: SEALED }],
+    ["sal em lista", { kdf: { salt: [SALT] }, sealed: SEALED }],
+    ["conteúdo em lista", { kdf: { salt: SALT }, sealed: [SEALED] }],
+  ])("recusa cópia malformada: %s", async (_, wrapped) => {
+    await expect(addKey(BIA, "passphrase", 1, JSON.stringify(wrapped))).rejects.toThrow("check constraint");
+  });
+
   it("recusa tipo desconhecido e conteúdo grande demais", async () => {
     await expect(addKey(BIA, "outro", 1)).rejects.toThrow("check constraint");
     await expect(
-      addKey(BIA, "passphrase", 1, JSON.stringify({ lixo: "x".repeat(5000) })),
+      addKey(BIA, "passphrase", 1, JSON.stringify({ ...JSON.parse(WRAPPED), lixo: "x".repeat(5000) })),
     ).rejects.toThrow("check constraint");
   });
 });

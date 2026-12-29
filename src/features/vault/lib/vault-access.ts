@@ -24,6 +24,13 @@ export type OpenResult = {
   usedOldSecret: boolean;
 };
 
+export type RecoverResult = OpenResult & {
+  /** `false`: o cofre abriu, mas a frase nova não foi gravada e não vale. */
+  isPassphraseSaved: boolean;
+};
+
+const isConflict = (error: unknown) => (error as { code?: string } | null)?.code === "23505";
+
 /**
  * Tenta da cópia mais nova para a mais antiga. As antigas continuam valendo de
  * propósito: quem invadir só o login pode criar cópias falsas, mas não impede o
@@ -60,14 +67,41 @@ export function createVaultAccess({ repository, vault, ownerId, derive }: VaultA
     return { keys, ...opened };
   }
 
+  /**
+   * O código é sorteado na hora: se ele abre o cofre que já existe, foi esta
+   * página que o criou e só a resposta se perdeu.
+   */
+  async function openOwnVault(recoveryCode: string): Promise<boolean> {
+    try {
+      const { recovery } = await repository.list();
+      const { raw } = await unwrapAny(recovery, (wrapped) =>
+        unwrapWithRecoveryCode(wrapped, recoveryCode, ownerId),
+      );
+      await open(raw);
+      return true;
+    } catch (error) {
+      if (error instanceof VaultError) return false;
+      throw error;
+    }
+  }
+
   return {
-    /** Sorteia a chave, guarda as duas cópias embrulhadas e deixa o cofre aberto. */
+    /**
+     * Sorteia a chave, guarda as duas cópias embrulhadas e deixa o cofre aberto.
+     * Falha com `23505` se a conta já tiver um cofre criado em outro lugar.
+     */
     async create(passphrase: string, recoveryCode: string): Promise<void> {
       const raw = generateDataKey();
-      await repository.create(
-        await wrapWithPassphrase(raw, passphrase, ownerId, derive),
-        await wrapWithRecoveryCode(raw, recoveryCode, ownerId),
-      );
+      try {
+        await repository.create(
+          await wrapWithPassphrase(raw, passphrase, ownerId, derive),
+          await wrapWithRecoveryCode(raw, recoveryCode, ownerId),
+        );
+      } catch (error) {
+        raw.fill(0);
+        if (isConflict(error) && (await openOwnVault(recoveryCode))) return;
+        throw error;
+      }
       await open(raw);
     },
 
@@ -77,19 +111,27 @@ export function createVaultAccess({ repository, vault, ownerId, derive }: VaultA
       return { usedOldSecret };
     },
 
-    /** Abre com o código impresso e já troca a frase esquecida. */
-    async recover(recoveryCode: string, newPassphrase: string): Promise<OpenResult> {
+    /**
+     * Abre com o código impresso e já troca a frase esquecida. O código certo
+     * abre sempre: não conseguir gravar a frase nova não pode parecer código errado.
+     */
+    async recover(recoveryCode: string, newPassphrase: string): Promise<RecoverResult> {
       const keys = await repository.list();
       const { raw, usedOldSecret } = await unwrapAny(keys.recovery, (wrapped) =>
         unwrapWithRecoveryCode(wrapped, recoveryCode, ownerId),
       );
-      await repository.add(
-        "passphrase",
-        nextVersion(keys.passphrase),
-        await wrapWithPassphrase(raw, newPassphrase, ownerId, derive),
-      );
+      let isPassphraseSaved = true;
+      try {
+        await repository.add(
+          "passphrase",
+          nextVersion(keys.passphrase),
+          await wrapWithPassphrase(raw, newPassphrase, ownerId, derive),
+        );
+      } catch {
+        isPassphraseSaved = false;
+      }
       await open(raw);
-      return { usedOldSecret };
+      return { usedOldSecret, isPassphraseSaved };
     },
 
     async changePassphrase(current: string, next: string): Promise<void> {

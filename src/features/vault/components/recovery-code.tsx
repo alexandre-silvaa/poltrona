@@ -54,7 +54,7 @@ export function RecoveryCode({ code }: { code: string }) {
             ))}
           </ol>
           <p>
-            Abre o cofre se a frase for esquecida. Quem tiver este papel e a senha da conta lê tudo.
+            Só vale depois do último passo na tela. Abre o cofre se a frase for esquecida. Quem tiver este papel e a senha da conta lê tudo.
             Guarde longe do computador e do celular.
           </p>
         </section>,

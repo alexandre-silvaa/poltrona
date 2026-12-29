@@ -80,7 +80,7 @@ function RecoverWithCode({ onBack }: { onBack: () => void }) {
         <SecretField
           id="passphrase"
           label="Frase nova"
-          hint="Pelo menos 16 caracteres. Anote antes de continuar."
+          hint="Pelo menos 4 palavras. Anote antes de continuar."
           readOnly={isPending}
           error={errors.passphrase?.message}
           {...register("passphrase")}

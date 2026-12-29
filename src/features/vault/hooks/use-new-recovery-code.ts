@@ -7,6 +7,7 @@ import { getErrorMessage } from "@/shared/infrastructure/supabase/supabase-error
 import { generateRecoveryCode } from "@/shared/vault/crypto/recovery-code";
 import { openSchema, type OpenFormData } from "../schemas/vault.schema";
 import { useCodeCheck } from "./use-code-check";
+import { vaultKeys } from "../lib/forget-opened-data";
 import { useVaultAccess } from "./use-vault-access";
 
 export function useNewRecoveryCode(onDone: () => void) {
@@ -20,6 +21,7 @@ export function useNewRecoveryCode(onDone: () => void) {
   });
 
   const mutation = useAppMutation({
+    mutationKey: vaultKeys.change,
     gcTime: 0,
     mutationFn: ({ passphrase }: OpenFormData) => access.replaceRecoveryCode(passphrase, code),
     onSuccess: () => {

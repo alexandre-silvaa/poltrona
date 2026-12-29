@@ -1,6 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-export const vaultKeys = { exists: ["vault", "exists"] as const };
+export const vaultKeys = {
+  exists: ["vault", "exists"] as const,
+  /** Gravação de frase ou código novo. */
+  change: ["vault", "change"] as const,
+};
 
 /**
  * Apaga da memória o que foi aberto. Fica só a resposta de que o cofre existe

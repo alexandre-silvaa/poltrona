@@ -14,9 +14,9 @@ describe("frase nova", () => {
   });
 
   it.each([
-    [{ passphrase: "curta", confirmation: "curta" }, /16 caracteres/],
+    [{ passphrase: "curta", confirmation: "curta" }, /4 palavras/],
     [{ passphrase: phrase, confirmation: `${phrase} x` }, /não é igual/],
-    [{ passphrase: "", confirmation: "" }, /Informe|16 caracteres|Repita/],
+    [{ passphrase: "", confirmation: "" }, /Informe|4 palavras|Repita/],
   ])("recusa %o", async (data, message) => {
     await expect(newPassphraseSchema.validate(data)).rejects.toThrow(message);
   });

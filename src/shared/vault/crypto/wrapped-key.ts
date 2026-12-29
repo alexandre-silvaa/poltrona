@@ -33,6 +33,21 @@ const placeOf = (kind: "passphrase" | "recovery", ownerId: string): RecordPlace 
   ownerId,
 });
 
+const isText = (value: unknown) => typeof value === "string";
+const isSalt = (value: unknown) => typeof value === "string" && /^[A-Za-z0-9_-]{22}$/.test(value);
+
+/**
+ * A cópia vem do servidor e quem tiver o login pode incluir qualquer coisa lá.
+ * Uma malformada precisa ser só mais uma que não abre, e não um erro que impeça
+ * de tentar as outras.
+ */
+function checkShape(wrapped: PassphraseWrap | RecoveryWrap, kdfName: string) {
+  const { v, kdf, sealed } = wrapped ?? {};
+  if (v !== 1 || kdf?.name !== kdfName || !isSalt(kdf.salt) || !isText(sealed)) {
+    throw new VaultError("vault_unreadable");
+  }
+}
+
 async function openWrap(key: CryptoKey, place: RecordPlace, sealed: string): Promise<Bytes> {
   try {
     return await openBytes(key, place, sealed);
@@ -69,15 +84,10 @@ export async function unwrapWithPassphrase(
   ownerId: string,
   derive: Derive = argon2idInWorker,
 ): Promise<Bytes> {
-  const { v, kdf, sealed } = wrapped;
-  // Vêm do servidor: um valor absurdo travaria o aparelho.
-  if (
-    v !== 1 ||
-    kdf?.name !== "argon2id" ||
-    !/^[A-Za-z0-9_-]{22}$/.test(kdf.salt) ||
-    kdf.memoryKiB !== MEMORY_KIB ||
-    kdf.iterations !== ITERATIONS
-  ) {
+  checkShape(wrapped, "argon2id");
+  const { kdf, sealed } = wrapped;
+  // Um valor absurdo travaria o aparelho.
+  if (kdf.memoryKiB !== MEMORY_KIB || kdf.iterations !== ITERATIONS) {
     throw new VaultError("vault_unreadable");
   }
 
@@ -127,7 +137,7 @@ export async function unwrapWithRecoveryCode(
 ): Promise<Bytes> {
   const secret = parseRecoveryCode(code);
   if (!secret) throw new VaultError("vault_wrong_secret");
-  if (wrapped.v !== 1 || wrapped.kdf?.name !== "hkdf-sha256") throw new VaultError("vault_unreadable");
+  checkShape(wrapped, "hkdf-sha256");
 
   const key = await recoveryKey(secret, fromBase64Url(wrapped.kdf.salt));
   return openWrap(key, placeOf("recovery", ownerId), wrapped.sealed);

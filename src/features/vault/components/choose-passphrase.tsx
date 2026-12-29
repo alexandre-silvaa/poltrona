@@ -127,7 +127,7 @@ function OwnPassphrase({ onChoose, onBack }: StepProps) {
         <SecretField
           id="passphrase"
           label="Frase do cofre"
-          hint="Pelo menos 16 caracteres. Maiúsculas não fazem diferença."
+          hint="Pelo menos 4 palavras. Maiúsculas não fazem diferença."
           autoFocus
           error={errors.passphrase?.message}
           {...register("passphrase")}

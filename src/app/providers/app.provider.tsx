@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import { AuthProvider } from "./auth.provider";
 import { QueryProvider } from "./query.provider";
 import { ThemeProvider, useTheme } from "./theme.provider";
+import { VaultLock } from "@/features/vault/components/vault-lock";
 import { GlobalLoadingIndicator } from "@/shared/components/global-loading-indicator/global-loading-indicator";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 
@@ -22,6 +23,7 @@ export function AppProvider({ children }: PropsWithChildren) {
         <AuthProvider>
           <TooltipProvider>
             <GlobalLoadingIndicator />
+            <VaultLock />
             {children}
 
             <AppToaster />

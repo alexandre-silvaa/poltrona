@@ -25,7 +25,11 @@ export function useCreateVault() {
       } catch (error) {
         if (!isConflict(error)) throw error;
         // Outra aba ou aparelho criou primeiro. Vale o de lá.
-        toast.info("Esta conta já tem um cofre, criado em outro lugar. Abra com a frase dele.");
+        toast.warning("Esta conta já tem um cofre, criado em outro lugar.", {
+          description: "Use a frase e o código de lá. Jogue fora os que apareceram aqui: eles não valem.",
+          duration: Infinity,
+          closeButton: true,
+        });
         await queryClient.invalidateQueries({ queryKey: vaultKeys.exists });
       }
     },

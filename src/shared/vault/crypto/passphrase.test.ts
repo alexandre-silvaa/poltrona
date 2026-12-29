@@ -20,9 +20,21 @@ describe("frase do cofre", () => {
   });
 
   it("recusa frase curta ou repetitiva", () => {
-    expect(checkPassphrase("minha frase")).toMatch(/16 caracteres/);
+    expect(checkPassphrase("um dia de sol")).toMatch(/16 caracteres/);
     expect(checkPassphrase(`${"a".repeat(8)}      ${"a".repeat(8)}`)).toBeTruthy();
-    expect(checkPassphrase("abababababababababab")).toMatch(/varie/i);
+    expect(checkPassphrase("aba bab abab baba ababab")).toMatch(/varie/i);
     expect(checkPassphrase("o gato subiu no telhado azul")).toBeNull();
+  });
+
+  it.each([
+    "1234567890123456",
+    "senha12345678910",
+    "senhasenha123456",
+    "qwertyuiopasdfgh",
+    "1234 5678 9012 3456",
+    "senha senha senha senha 123",
+    "a b c d e f g h i j k",
+  ])("recusa %j, que seria das primeiras a ser testada", (phrase) => {
+    expect(checkPassphrase(phrase)).toMatch(/4 palavras/);
   });
 });
