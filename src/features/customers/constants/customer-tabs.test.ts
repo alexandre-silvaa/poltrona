@@ -6,7 +6,7 @@ describe("parseCustomerTab", () => {
     expect(parseCustomerTab(value)).toBe("pagamentos");
   });
 
-  it("abre o cadastro quando o endereço pede", () => {
-    expect(parseCustomerTab("cadastro")).toBe("cadastro");
+  it.each(["sessoes", "cadastro"])("abre a aba que o endereço pede: %s", (value) => {
+    expect(parseCustomerTab(value)).toBe(value);
   });
 });

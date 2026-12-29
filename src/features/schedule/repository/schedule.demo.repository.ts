@@ -82,9 +82,8 @@ export function createDemoScheduleRepository(
       addSlot({ customer_id: slot.customer_id, start_time: startTime, start_date: startDate, end_date: end });
     },
 
-    async endSlot(id, lastDate) {
-      endAfter(store.slots.filter((slot) => slot.id === id), lastDate);
-    },
+    endSlot: async (id, lastDate) =>
+      endAfter(store.slots.filter((slot) => slot.id === id), lastDate) > 0,
 
     endCustomerSlots: async (customerId, lastDate) =>
       endAfter(store.slots.filter((slot) => slot.customer_id === customerId), lastDate),

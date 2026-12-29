@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Appointment, WeeklySlot } from "../types/schedule.types";
-import { sessionsBetween, weekOf } from "./week";
+import { dayBefore, isDay, lastDateBefore, nextSlotDate, sessionsBetween, weekOf } from "./week";
 
 // 29/12/2026 é uma terça.
 const slot = (change: Partial<WeeklySlot> = {}): WeeklySlot => ({
@@ -138,4 +138,51 @@ it("sai em ordem de dia e hora", () => {
     "2026-12-29 15:30 SCHEDULED",
     "2027-01-01 08:00 SCHEDULED",
   ]);
+});
+
+describe("trocar de horário fixo", () => {
+  it.each([
+    ["para depois, na mesma semana", ["2027-01-05", "2027-01-07"], "2027-01-04"],
+    ["para antes: a semana não pode ficar com as duas", ["2027-01-05", "2027-01-04"], "2027-01-03"],
+    ["na virada do ano", ["2027-01-01"], "2026-12-31"],
+  ])("o antigo vale até a véspera, %s", (_, days, expected) => {
+    expect(dayBefore(...days)).toBe(expected);
+  });
+});
+
+describe("mudar o horário fixo a partir de um dia", () => {
+  // 2027-01-05 é uma terça.
+  it.each([
+    ["a semana do novo começo não fica com as duas", "2027-01-07", "2026-12-30", "2027-01-03"],
+    ["as semanas até lá continuam", "2027-01-28", "2027-01-04", "2027-01-24"],
+    ["o que já passou nesta semana fica", "2027-01-08", "2027-01-07", "2027-01-07"],
+    ["o de hoje fica", "2027-01-07", "2027-01-05", "2027-01-05"],
+    ["começando hoje, o novo toma o lugar do antigo", "2027-01-05", "2027-01-05", "2027-01-04"],
+  ])("%s", (_, startDate, today, expected) => {
+    expect(lastDateBefore(startDate, today)).toBe(expected);
+  });
+});
+
+describe("próxima vez de um horário fixo", () => {
+  it.each([
+    ["no meio da semana", "2026-12-01", "2026-12-30", "2027-01-05"],
+    ["no próprio dia, a da outra semana", "2026-12-01", "2026-12-29", "2027-01-05"],
+    ["antes de começar, a primeira", "2027-02-02", "2026-12-29", "2027-02-02"],
+  ])("%s", (_, start_date, today, expected) => {
+    expect(nextSlotDate({ start_date }, today)).toBe(expected);
+  });
+});
+
+describe("data digitada", () => {
+  it.each([
+    ["2026-12-29", true],
+    ["2028-02-29", true],
+    ["2027-02-29", false],
+    ["2026-13-01", false],
+    ["0002-01-05", false],
+    ["29/12/2026", false],
+    ["", false],
+  ])("%s", (value, expected) => {
+    expect(isDay(value)).toBe(expected);
+  });
 });

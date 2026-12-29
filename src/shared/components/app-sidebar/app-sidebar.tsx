@@ -33,6 +33,7 @@ import { isDemo } from "@/shared/demo/demo-mode";
 import { cn } from "@/shared/lib/utils";
 import { vault } from "@/shared/vault/vault-session";
 import {
+  CalendarDays,
   ChevronsUpDown,
   CreditCard,
   KeyRound,
@@ -47,6 +48,7 @@ import {
 
 const NAV_ITEMS = [
   { title: "Hoje", url: "/", icon: SunMedium },
+  { title: "Agenda", url: "/schedule", icon: CalendarDays },
   { title: "Pacientes", url: "/customers", icon: Users },
   { title: "Pagamentos", url: "/payments", icon: CreditCard },
 ];

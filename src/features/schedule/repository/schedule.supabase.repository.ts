@@ -156,13 +156,16 @@ export function createSupabaseScheduleRepository(
       if (error) throw error;
     },
 
-    async endSlot(id: string, lastDate: string): Promise<void> {
-      const { error } = await client
+    /** Falso quando o horário já terminava até `lastDate`: nada muda. */
+    async endSlot(id: string, lastDate: string): Promise<boolean> {
+      const { data, error } = await client
         .from("weekly_slots")
         .update({ end_date: lastDate })
         .eq("id", id)
-        .or(endsAfter(lastDate));
+        .or(endsAfter(lastDate))
+        .select("id");
       if (error) throw error;
+      return data.length > 0;
     },
 
     /** Encerra todos os horários de um paciente. Devolve quantos valiam. */

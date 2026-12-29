@@ -25,8 +25,8 @@ export function VaultSettingsPage() {
       <div>
         <h1 className="text-3xl leading-tight font-bold tracking-tight">Cofre</h1>
         <p className="mt-1 max-w-[70ch] text-base text-muted-foreground">
-          Nome, contato e observações são cifrados neste aparelho com a sua frase. Valores, datas e
-          a situação das cobranças não são cifrados.
+          Nome, contato e observações são cifrados neste aparelho com a sua frase. Não são cifrados:
+          valores, datas e situação das cobranças, e dia, hora e situação das sessões.
         </p>
       </div>
 

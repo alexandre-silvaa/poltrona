@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hoursShown, overlaps, placeSessions } from "./day-layout";
+import { isHappening, hoursShown, overlaps, placeSessions } from "./day-layout";
 
 const at = (key: string, startTime: string) => ({ key, startTime });
 const lanes = (...sessions: ReturnType<typeof at>[]) =>
@@ -41,5 +41,22 @@ describe("horas mostradas", () => {
     ["última do dia", ["23:00"], [8, 24]],
   ])("%s", (_, times, expected) => {
     expect(hoursShown(times.map((time) => at(time, time)))).toEqual(expected);
+  });
+});
+
+describe("sessão acontecendo agora", () => {
+  const session = { startTime: "14:30", status: "SCHEDULED" } as const;
+
+  it.each([
+    [14 * 60 + 29, false],
+    [14 * 60 + 30, true],
+    [15 * 60 + 29, true],
+    [15 * 60 + 30, false],
+  ])("aos %i minutos do dia: %s", (minutes, expected) => {
+    expect(isHappening(session, minutes)).toBe(expected);
+  });
+
+  it("não vale para a desmarcada", () => {
+    expect(isHappening({ ...session, status: "CANCELED" }, 15 * 60)).toBe(false);
   });
 });

@@ -1,3 +1,4 @@
+import { SessionStatus } from "@/shared/types/domain.enums";
 import type { Session } from "../types/schedule.types";
 
 const SESSION_MINUTES = 60;
@@ -11,6 +12,12 @@ export function toMinutes(time: string): number {
 
 /** Toda sessão dura 1 hora. */
 export const overlaps = (a: string, b: string) => Math.abs(toMinutes(a) - toMinutes(b)) < SESSION_MINUTES;
+
+/** `now` em minutos do dia. */
+export function isHappening({ startTime, status }: Pick<Session, "startTime" | "status">, now: number) {
+  const start = toMinutes(startTime);
+  return status !== SessionStatus.CANCELED && now >= start && now < start + SESSION_MINUTES;
+}
 
 type Timed = Pick<Session, "key" | "startTime">;
 export type PlacedSession<T> = { session: T; lane: number; lanes: number };

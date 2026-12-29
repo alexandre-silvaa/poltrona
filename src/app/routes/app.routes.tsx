@@ -7,6 +7,7 @@ import { CustomerDetailsPage } from "@/features/customers/pages/customer-details
 import { DashboardPage } from "@/features/dashboard/pages/dashboard.page";
 import { DemoPage } from "@/features/demo/pages/demo.page";
 import { PaymentsPage } from "@/features/payments/pages/payments.page";
+import { SchedulePage } from "@/features/schedule/pages/schedule.page";
 import { VaultGate } from "@/features/vault/components/vault-gate";
 import { VaultSettingsPage } from "@/features/vault/pages/vault-settings.page";
 import { DashboardLayout } from "@/shared/layouts/dashboard.layout";
@@ -60,6 +61,10 @@ const router = createBrowserRouter([
               {
                 path: "/",
                 element: <DashboardPage />,
+              },
+              {
+                path: "/schedule",
+                element: <SchedulePage />,
               },
               {
                 path: "/customers",

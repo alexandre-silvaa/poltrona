@@ -9,6 +9,7 @@ import { Skeleton } from "@/shared/components/ui/skeleton";
 import { config } from "@/shared/config/config";
 import { cn } from "@/shared/lib/utils";
 import { CustomerPaymentsCard } from "@/features/payments/components/customer-payments-card";
+import { CustomerScheduleTab } from "@/features/schedule/components/customer-schedule-tab";
 import { PatientAiChat } from "@/features/session-reports/components/patient-ai-chat";
 import { SessionReportsCard } from "@/features/session-reports/components/session-reports-card";
 import { CustomerAvatar } from "../components/customer-avatar";
@@ -126,11 +127,11 @@ function CustomerDetails({ customer }: { customer: CustomerWithBillingPlan }) {
         })}
       </nav>
 
-      {activeTab === "pagamentos" ? (
-        <PaymentsTab customer={customer} onEdit={openEdit} />
-      ) : (
-        <RegistrationTab customer={customer} onEdit={openEdit} />
+      {activeTab === "pagamentos" && <PaymentsTab customer={customer} onEdit={openEdit} />}
+      {activeTab === "sessoes" && (
+        <CustomerScheduleTab customerId={customer.id} canCreate={customer.is_active} />
       )}
+      {activeTab === "cadastro" && <RegistrationTab customer={customer} onEdit={openEdit} />}
 
       <CustomerFormDialog
         open={isEditOpen && !customer.unreadable}

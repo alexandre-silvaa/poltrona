@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTime, formatTimeRange, formatWeek, toWeekday } from "./labels";
+import { formatSessionCount, formatSlot, formatTime, formatTimeRange, formatWeek, toWeekday } from "./labels";
 
 describe("textos da agenda", () => {
   it.each([
@@ -23,5 +23,29 @@ describe("textos da agenda", () => {
   it("dia da semana, sem o -feira", () => {
     expect(toWeekday("2026-12-29")).toBe("terça");
     expect(toWeekday("2027-01-02")).toBe("sábado");
+  });
+});
+
+describe("horário fixo por extenso", () => {
+  const today = "2026-12-29";
+  const slot = { id: "s", customer_id: "c", start_time: "14:00", start_date: "2026-12-01", end_date: null };
+
+  it.each([
+    ["valendo", {}, "Toda terça, das 14h às 15h"],
+    ["no fim de semana", { start_date: "2026-12-05" }, "Todo sábado, das 14h às 15h"],
+    ["ainda por começar", { start_date: "2027-01-05" }, "Toda terça, das 14h às 15h, a partir de 05/01/2027"],
+    ["com fim marcado", { end_date: "2026-12-30" }, "Toda terça, das 14h às 15h, até 30/12"],
+  ])("%s", (_, change, expected) => {
+    expect(formatSlot({ ...slot, ...change }, today)).toBe(expected);
+  });
+});
+
+describe("quantidade de sessões", () => {
+  it.each([
+    [0, "nenhuma sessão"],
+    [1, "1 sessão"],
+    [12, "12 sessões"],
+  ])("%i", (count, expected) => {
+    expect(formatSessionCount(count)).toBe(expected);
   });
 });

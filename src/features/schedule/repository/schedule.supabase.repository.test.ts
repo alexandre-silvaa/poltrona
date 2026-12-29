@@ -165,12 +165,17 @@ describe("gravar a agenda", () => {
 
   it("encerrar nunca estica um horário que já tinha fim", async () => {
     const { repository, requests } = await setup(() => [{ id: "s1" }, { id: "s2" }]);
-    await repository.endSlot("s1", TODAY);
+    expect(await repository.endSlot("s1", TODAY)).toBe(true);
     expect(await repository.endCustomerSlots("c1", TODAY)).toBe(2);
     expect(requests.map(({ params }) => [params.get("id"), params.get("customer_id"), params.get("or")])).toEqual([
       ["eq.s1", null, "(end_date.is.null,end_date.gt.2026-12-29)"],
       [null, "eq.c1", "(end_date.is.null,end_date.gt.2026-12-29)"],
     ]);
     expect(requests[0]!.body).toEqual({ end_date: TODAY });
+  });
+
+  it("encerrar conta quando o horário já terminava antes", async () => {
+    const { repository } = await setup(() => []);
+    expect(await repository.endSlot("s1", TODAY)).toBe(false);
   });
 });

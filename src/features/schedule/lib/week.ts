@@ -1,4 +1,4 @@
-import { addDays, differenceInCalendarDays, format, parseISO, startOfWeek } from "date-fns";
+import { addDays, differenceInCalendarDays, format, isValid, parseISO, startOfWeek } from "date-fns";
 import { SessionStatus } from "@/shared/types/domain.enums";
 import type { Appointment, Session, WeeklySlot } from "../types/schedule.types";
 
@@ -8,18 +8,44 @@ const DAYS = 7;
 export const moveDay = (day: string, amount: number) =>
   format(addDays(parseISO(day), amount), "yyyy-MM-dd");
 
+/** Véspera do primeiro dos dias. */
+export const dayBefore = (...days: string[]) => moveDay([...days].sort()[0]!, -1);
+
+/** Enquanto a pessoa digita o ano, o campo de data passa por valores como 0002-01-05. */
+export const isDay = (value: string) =>
+  /^20\d{2}-\d{2}-\d{2}$/.test(value) && isValid(parseISO(value));
+
 /** As sete datas da semana de `day`, de segunda a domingo. */
 export function weekOf(day: string): string[] {
   const monday = format(startOfWeek(parseISO(day), { weekStartsOn: 1 }), "yyyy-MM-dd");
   return Array.from({ length: DAYS }, (_, index) => moveDay(monday, index));
 }
 
+/**
+ * Último dia do horário antigo quando o novo começa em `startDate`. A semana da troca não
+ * fica com as duas sessões, mas o que já passou, ou é de hoje, continua na agenda.
+ */
+export function lastDateBefore(startDate: string, today: string): string {
+  const sunday = moveDay(weekOf(startDate)[0]!, -1);
+  const kept = sunday > today ? sunday : today;
+  return kept < startDate ? kept : dayBefore(startDate);
+}
+
+/** Primeira vez que o horário fixo cai em `from` ou depois. */
+function slotDateFrom(startDate: string, from: string): string {
+  const behind = Math.max(0, differenceInCalendarDays(parseISO(from), parseISO(startDate)));
+  return moveDay(startDate, Math.ceil(behind / DAYS) * DAYS);
+}
+
+/** Próxima vez do horário fixo, sem contar hoje. */
+export const nextSlotDate = ({ start_date }: Pick<WeeklySlot, "start_date">, today: string) =>
+  slotDateFrom(start_date, moveDay(today, 1));
+
 /** Dias em que o horário fixo cai no período. */
 function slotDates({ start_date, end_date }: WeeklySlot, from: string, to: string): string[] {
-  const behind = Math.max(0, differenceInCalendarDays(parseISO(from), parseISO(start_date)));
   const last = end_date !== null && end_date < to ? end_date : to;
   const dates: string[] = [];
-  for (let day = moveDay(start_date, Math.ceil(behind / DAYS) * DAYS); day <= last; day = moveDay(day, DAYS)) {
+  for (let day = slotDateFrom(start_date, from); day <= last; day = moveDay(day, DAYS)) {
     dates.push(day);
   }
   return dates;

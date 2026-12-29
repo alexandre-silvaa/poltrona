@@ -67,8 +67,8 @@ describe("agenda da demonstração", () => {
     await tuesdays();
     await tuesdays();
     const [first] = await repository.listSlots(marina);
-    await repository.endSlot(first!.id, "2026-12-28");
-    await repository.endSlot(first!.id, "2027-06-01");
+    expect(await repository.endSlot(first!.id, "2026-12-28")).toBe(true);
+    expect(await repository.endSlot(first!.id, "2027-06-01")).toBe(false);
     expect(await repository.listSlots(marina)).toHaveLength(1);
     expect(await repository.endCustomerSlots(marina, "2026-12-28")).toBe(1);
     expect(await week("2026-12-28", "2027-01-17")).toEqual([]);
