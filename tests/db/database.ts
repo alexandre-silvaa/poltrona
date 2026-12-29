@@ -7,15 +7,25 @@ const MIGRATIONS = path.resolve(import.meta.dirname, "../../supabase/migrations"
 export const ANA = "00000000-0000-4000-8000-00000000000a";
 export const BIA = "00000000-0000-4000-8000-00000000000b";
 
-/** Postgres em memória com as migrations reais aplicadas e dois usuários. */
-export async function createDatabase() {
-  // Datas como texto, para o fuso da máquina não mudar o dia.
-  const db = await PGlite.create({ parsers: { [types.DATE]: (value) => value } });
+/** De onde o banco veio: criado do zero ou pelo painel do Supabase, como o primeiro. */
+export type DatabaseOrigin = "new" | "panel";
 
-  await db.exec(readFileSync(path.join(import.meta.dirname, "base-schema.sql"), "utf8"));
+const readTestSql = (file: string) => readFileSync(path.join(import.meta.dirname, file), "utf8");
+
+export async function applyMigrations(db: PGlite) {
   for (const file of readdirSync(MIGRATIONS).sort()) {
     await db.exec(readFileSync(path.join(MIGRATIONS, file), "utf8"));
   }
+}
+
+/** Postgres em memória com as migrations reais aplicadas e dois usuários. */
+export async function createDatabase(origin: DatabaseOrigin = "new") {
+  // Datas como texto, para o fuso da máquina não mudar o dia.
+  const db = await PGlite.create({ parsers: { [types.DATE]: (value) => value } });
+
+  await db.exec(readTestSql("base-schema.sql"));
+  if (origin === "panel") await db.exec(readTestSql("panel-schema.sql"));
+  await applyMigrations(db);
   await db.query("insert into auth.users (id) values ($1), ($2)", [ANA, BIA]);
 
   return db;

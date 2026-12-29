@@ -2,18 +2,18 @@ import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ANA, BIA, createDatabase, generate, queryAs, saveCustomer } from "./database";
 
-let db: PGlite;
-let customerId: string;
-let planId: string;
+describe.each(["new", "panel"] as const)("isolamento entre usuários (banco: %s)", (origin) => {
+  let db: PGlite;
+  let customerId: string;
+  let planId: string;
 
-beforeAll(async () => {
-  db = await createDatabase();
-  ({ customerId, planId } = await saveCustomer(db, ANA));
-  await generate(db, ANA, planId, "2026-03-01");
-  return () => db.close();
-});
+  beforeAll(async () => {
+    db = await createDatabase(origin);
+    ({ customerId, planId } = await saveCustomer(db, ANA));
+    await generate(db, ANA, planId, "2026-03-01");
+    return () => db.close();
+  });
 
-describe("isolamento entre usuários", () => {
   it.each(["customers", "billing_plans", "payments"])("não mostra %s de outra conta", async (table) => {
     expect(await queryAs(db, ANA, `select id from public.${table}`)).toHaveLength(1);
     expect(await queryAs(db, BIA, `select id from public.${table}`)).toEqual([]);
