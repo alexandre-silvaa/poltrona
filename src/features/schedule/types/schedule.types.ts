@@ -35,3 +35,29 @@ export type Session = {
   slotDate: string | null;
   appointmentId: string | null;
 };
+
+export type ScheduledSession = Session & { customerName: string };
+
+export type SessionCustomer = { name: string; isActive: boolean };
+
+export type SessionChange = {
+  status?: SessionStatus;
+  date?: string;
+  startTime?: string;
+};
+
+export type NewSessionDTO = { customerId: string; date: string; startTime: string };
+
+export type NewSlotDTO = {
+  customerId: string;
+  /** Primeira sessão. O dia da semana é o dela. */
+  startDate: string;
+  startTime: string;
+};
+
+export type SlotChangeDTO = {
+  /** Último dia em que o horário antigo vale. */
+  lastDate: string;
+  startDate: string;
+  startTime: string;
+};

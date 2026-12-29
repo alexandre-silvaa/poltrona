@@ -37,6 +37,7 @@ const SUPABASE_ERROR_MESSAGES: Record<string, string> = {
   "23505": "Este registro já existe.", // unique_violation
   "54000": "O limite de trocas foi atingido. Fale com quem cuida do sistema.", // versões em vault_keys
   "55000": "Só dá para restaurar em uma conta sem pacientes.", // restore_backup
+  PL001: "Este horário fixo já mudou. Recarregue a página e confira.", // change_weekly_slot
   "23503": "Registro dependente não encontrado.", // foreign_key_violation
   "42501": "Você não tem permissão para realizar esta ação.", // RLS / permission_denied
   PGRST116: "Nenhum resultado encontrado.", // 0 rows returned

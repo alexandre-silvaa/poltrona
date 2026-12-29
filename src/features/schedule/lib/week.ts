@@ -30,7 +30,7 @@ const slotKey = (slotId: string, slotDate: string) => `${slotId}:${slotDate}`;
 const byDateAndTime = (a: Session, b: Session) =>
   a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime) || a.key.localeCompare(b.key);
 
-interface SessionsBetweenInput {
+export interface SessionsBetweenInput {
   slots: WeeklySlot[];
   /** Precisa trazer também as que saíram do período: `slot_date` ou `session_date` dentro dele. */
   appointments: Appointment[];

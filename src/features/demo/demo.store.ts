@@ -3,8 +3,10 @@ import type { Customer } from "@/features/customers/types/customer.types";
 import { todayISODate } from "@/features/payments/constants/payment.labels";
 import { planPayments, toPaidAt } from "@/features/payments/repository/payment.demo.repository";
 import type { PaymentRow } from "@/features/payments/types/payment.types";
+import type { Appointment, WeeklySlot } from "@/features/schedule/types/schedule.types";
 import type { Tables } from "@/shared/@types/database.types";
 import { AmountMode, BillingPlanType, PaymentMethod, PaymentStatus } from "@/shared/types/domain.enums";
+import { createDemoSchedule } from "./demo.schedule";
 
 type Plan = Tables<"billing_plans">;
 
@@ -13,6 +15,8 @@ export type DemoStore = {
   customers: Customer[];
   plans: Plan[];
   payments: PaymentRow[];
+  slots: WeeklySlot[];
+  appointments: Appointment[];
 };
 
 /** Quem atende na demonstração. Não existe no banco. */
@@ -61,7 +65,14 @@ const toEmail = (name: string) =>
 
 export function createDemoStore(today: string): DemoStore {
   const now = parseISO(today);
-  const store: DemoStore = { ownerId: DEMO_OWNER_ID, customers: [], plans: [], payments: [] };
+  const store: DemoStore = {
+    ownerId: DEMO_OWNER_ID,
+    customers: [],
+    plans: [],
+    payments: [],
+    slots: [],
+    appointments: [],
+  };
 
   const addPayment = (
     plan: Plan,
@@ -156,7 +167,8 @@ export function createDemoStore(today: string): DemoStore {
   single("Alice Melo", 15, PaymentMethod.CREDIT_CARD);
   single("Alice Melo", -2, null);
 
-  return store;
+  const customerIds = new Map(store.customers.map(({ id, name }) => [name, id]));
+  return { ...store, ...createDemoSchedule(today, customerIds, uuid) };
 }
 
 let store: DemoStore | undefined;
