@@ -8,7 +8,7 @@ Leia este arquivo antes de analisar ou alterar código.
 
 Poltrona é uma aplicação React para quem atende por conta própria controlar pacientes e pagamentos. Chamava-se Psi Payments; o repositório ainda usa o nome antigo.
 
-Estado atual: login e cadastro, pacientes, cobranças, tela Hoje, cofre cifrado e demonstração sem login implementados. O assistente de IA (`session-reports`) existe, mas está desligado em `config.features.aiReports`. Evolução das sessões, recibos e agenda são planejados: o desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer na interface mais do que o cofre faz (ver "O que o cofre não resolve" no README).
+Estado atual: login e cadastro, pacientes, cobranças, tela Hoje, cofre cifrado, cópia de segurança e demonstração sem login implementados. O assistente de IA (`session-reports`) existe, mas está desligado em `config.features.aiReports`. Evolução das sessões, recibos e agenda são planejados: o desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer na interface mais do que o cofre faz (ver "O que o cofre não resolve" no README).
 
 Na interface: "paciente", "cobrança", "registrar pagamento". Um nome só para cada ação, do botão ao aviso.
 
@@ -74,11 +74,21 @@ Page / Component → Hook → Use Case → Repository → Supabase
 - Mutação que recebe frase ou código usa `gcTime: 0`. Frase, código e chave nunca vão para log, aviso, URL ou armazenamento do navegador.
 - A busca por nome acontece no navegador e não pode ir para o servidor, nem como filtro.
 
+### Cópia de segurança
+
+- Coluna ou tabela nova com dado da pessoa entra na cópia, na mesma entrega: `backup-content.ts`, a leitura e a gravação em `create-backup-repository.ts`, a função `restore_backup` e o número `VERSION` em `backup-file.ts`. `tests/db/backup.test.ts` falha se faltar.
+- Uma versão nova continua abrindo os arquivos das anteriores. Uma antiga recusa os mais novos.
+- A restauração nunca mistura nem apaga: só em conta sem pacientes, com ids novos.
+
+### Erros
+
+- Mutação que mostra o próprio erro na tela usa `meta: { showsOwnError: true }`, para o aviso do canto não repetir.
+
 ## Demonstração
 
 - `/demo` liga a demonstração na aba (`src/shared/demo/demo-mode.ts`). A escolha vale por carregamento da página.
 - Ela usa as mesmas telas e hooks. Só o repository muda: `xxx.repository.ts` exporta a versão Supabase ou a `xxx.demo.repository.ts`, com o mesmo tipo.
-- Todo repository novo precisa da versão demo, com testes. A exceção é `vault-key.repository.ts`: na demonstração não há cofre. Nenhum caminho da demonstração pode chamar o Supabase.
+- Todo repository novo precisa da versão demo, com testes. As exceções são `vault-key.repository.ts` e `backup.repository.ts`: na demonstração não há cofre nem cópia. Nenhum caminho da demonstração pode chamar o Supabase.
 - Arquivos demo e testes importam a fábrica (`xxx.supabase.repository.ts`) ou só tipos, nunca `xxx.repository.ts`, porque o client falha sem variáveis de ambiente.
 - Regra de banco repetida em TypeScript exige teste de paridade em `tests/db`.
 - Só dados inventados: e-mails `@exemplo.com` e telefones `(11) 90000-00xx`.
