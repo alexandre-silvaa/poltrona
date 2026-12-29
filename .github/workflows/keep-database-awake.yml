@@ -1,0 +1,35 @@
+# O plano gratuito do Supabase pausa o projeto depois de 7 dias com pouco uso,
+# como nas férias. Uma consulta por dia, sem ler dado nenhum, evita isso.
+#
+# Precisa das variáveis (não segredos) SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY em
+# Settings > Secrets and variables > Actions > Variables. As duas já são públicas no site.
+# O GitHub desliga a rotina após 60 dias sem atividade no repositório.
+name: Manter o banco acordado
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  consultar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consultar o banco
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::warning::Faltam as variáveis SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY. O banco não foi consultado."
+            exit 0
+          fi
+          for tentativa in 1 2 3; do
+            curl --fail --silent --show-error --max-time 30 --output /dev/null \
+              --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+              "${SUPABASE_URL%/}/rest/v1/profiles?select=id&limit=1"
+          done
+          echo "O banco respondeu."
