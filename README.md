@@ -20,7 +20,7 @@ Quem atende sozinho costuma controlar pagamentos em planilha ou caderno, e perde
 - **Cobranças:** gera as do mês a partir dos planos, registra pagamento, cancela e reabre.
 - **Hoje:** recebido no mês, a receber, em atraso e próximos vencimentos, com o registro do pagamento ali mesmo.
 - **Demonstração:** o sistema inteiro com dados inventados, sem login.
-- **Conta:** login com senha forte, tema claro e escuro.
+- **Conta:** login com senha forte, senha recuperada com código por e-mail, tema claro e escuro.
 
 O repositório também tem um assistente de IA para relatórios de sessão, **desligado**. Veja [Assistente de IA](#assistente-de-ia-desligado).
 
@@ -34,13 +34,15 @@ O repositório também tem um assistente de IA para relatórios de sessão, **de
 | Paciente e plano são salvos na mesma transação | Não sobra paciente sem plano se algo falhar no meio. |
 | Nada financeiro é apagado | Cobrança é cancelada e paciente é inativado, para preservar o histórico. |
 | Paginação e filtros no servidor | A tela não carrega tudo para filtrar no navegador. |
+| A senha é recuperada com código, não com link | Leitores de e-mail abrem os links sozinhos e gastam o acesso antes da pessoa. Trocar a senha também desconecta os outros aparelhos. |
+| A página só envia dados para o próprio Supabase | Uma política de conteúdo gerada no build bloqueia qualquer outro destino. Se uma dependência for adulterada, não tem para onde mandar os dados. |
 | A demonstração usa as telas de verdade | Só a origem dos dados muda: em vez do Supabase, a memória da aba. Ninguém vê um protótipo, e nada do que a pessoa digita sai do navegador. |
 
 ## Testes
 
 `npm test` sobe um PostgreSQL em memória ([PGlite](https://pglite.dev)), aplica as **migrations reais** e testa como usuário comum, com o RLS valendo. Não precisa de Docker nem de conta no Supabase.
 
-Os testes cobrem repetição da geração, mês curto (dia 31 em fevereiro), divisão de centavos, resumo financeiro e isolamento entre contas.
+Os testes cobrem repetição da geração, mês curto (dia 31 em fevereiro), divisão de centavos, resumo financeiro e isolamento entre contas. O isolamento é testado em dois bancos: um criado do zero e um com as tabelas e regras antigas do painel do Supabase, que precisam terminar iguais.
 
 A demonstração precisa repetir em TypeScript a regra que gera cobranças no banco. Um **teste de paridade** roda as duas com os mesmos planos e falha se derem resultados diferentes. Outro teste mede o contraste das cores nos dois temas, pela regra da WCAG.
 
@@ -54,10 +56,12 @@ src/
 ├── features/    auth, customers, dashboard, demo, payments, session-reports
 └── shared/      componentes, hooks e infraestrutura sem regra de negócio
 supabase/
-├── migrations/  regras de acesso e funções do banco
+├── migrations/  tabelas, regras de acesso e funções do banco
+├── templates/   e-mails
 ├── pending/     migration do assistente de IA, ainda não aplicada
 └── functions/   Edge Functions do assistente de IA
 tests/
+├── build/       política de conteúdo da página
 ├── db/          regras do banco e paridade da demonstração
 └── styles/      contraste das cores
 ```
@@ -74,7 +78,11 @@ cp .env.example .env   # preencha com os dados do seu projeto
 npm run dev
 ```
 
-> As tabelas principais (`profiles`, `customers`, `billing_plans` e `payments`) foram criadas pelo painel do Supabase e ainda não têm migration. A estrutura usada nos testes está em `tests/db/base-schema.sql`.
+**Banco:** aplique os arquivos de `supabase/migrations`, em ordem, pelo SQL Editor ou com `npx supabase db push`. Eles criam tudo do zero e podem ser repetidos.
+
+**E-mail:** para "Esqueci minha senha" funcionar, configure um SMTP em Authentication e cole `supabase/templates/recovery.html` no modelo de redefinição de senha. O envio embutido do Supabase só atende a equipe do projeto.
+
+**Projeto gratuito:** o Supabase pausa o banco depois de 7 dias com pouco uso. A rotina `keep-database-awake.yml` consulta o banco uma vez por dia. Ela precisa das variáveis `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` no GitHub Actions, só roda na `main` e é desligada pelo GitHub após 60 dias sem atividade no repositório.
 
 | Comando | O que faz |
 | --- | --- |

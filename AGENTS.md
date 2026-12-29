@@ -29,7 +29,7 @@ Stack: React, TypeScript, Vite, npm, Tailwind CSS v4, shadcn/ui, Base UI, Vega, 
 
 - `develop` junta o que está pronto; cada etapa entra por PR.
 - `main` só recebe versão fechada, por PR da `develop`, e é o que vai ao ar. Usar "Create a merge commit".
-- Cada versão tem número no `package.json`, seção no `CHANGELOG.md` e tag `vX.Y.Z` no commit da `main`.
+- Cada versão tem número no `package.json`, seção no `CHANGELOG.md` e tag `vX.Y.Z` no commit que a fecha. Várias versões podem se acumular na `develop` e subir juntas.
 - Correção urgente sai da `main`, volta para ela e é copiada para a `develop`.
 
 ## Arquitetura
@@ -182,6 +182,8 @@ Não criar pastas vazias antecipadamente. Novas primitivas de UI vão para `src/
 - Local: `src/shared/infrastructure/supabase/supabase.client.ts`.
 - Não inventar variáveis de ambiente.
 - Nunca expor service role key no frontend.
+- A página gerada só conecta com o próprio site e com o Supabase do projeto (`build/content-security-policy.ts`). Recurso externo novo exige mudar a política, de propósito e com teste.
+- Migrations criam o banco inteiro e podem ser repetidas. `tests/db/schema.test.ts` compara um banco novo com um que veio do painel.
 - Segurança não depende da UI.
 - Toda tabela nova nasce com RLS e policies por `owner_id`, e com teste de isolamento em `tests/db`. Referência a outra tabela também confere o dono.
 - Confirmar schema, colunas, relações, payload e resposta reais.
@@ -241,7 +243,8 @@ Não criar pastas vazias antecipadamente. Novas primitivas de UI vão para `src/
 - Supabase Auth com sessão persistida, centralizada em `auth.provider.tsx`. Na demonstração, o provider é outro e não consulta o Supabase.
 - Rotas em `ProtectedRoute` e `PublicRoute`.
 - Sair ou trocar de conta recarrega a página (`account-guard.ts`), para nada de uma conta sobrar na memória para a próxima.
-- Ainda não existe "esqueci minha senha".
+- `/forgot-password` fica fora de `PublicRoute`: aceitar o código já inicia a sessão, antes da troca da senha.
+- O código por e-mail só vale uma vez. Senha recusada depois dele não pede outro código (`create-password-reset-repository.ts`).
 - Proteção de rota não substitui RLS.
 - Não inventar campos além do contrato real.
 

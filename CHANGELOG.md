@@ -2,6 +2,19 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. A numeração segue o [versionamento semântico](https://semver.org/lang/pt-BR/). A `1.0.0` sai quando o Poltrona estiver pronto para dados reais de pacientes, com o cofre cifrado e a cópia de segurança.
 
+## 0.3.0 (28/12/2026)
+
+### Novo
+
+- "Esqueci minha senha": um código por e-mail permite criar outra senha e desconecta os outros aparelhos. Depende de um SMTP configurado no Supabase.
+- As tabelas principais nascem das migrations. Dá para criar o banco do zero sem usar o painel.
+- Rotina diária que evita a pausa do banco no plano gratuito.
+
+### Segurança
+
+- A página só carrega arquivos próprios e só envia dados para o Supabase do projeto.
+- O site não pode ser aberto dentro de outro, e não informa a outros sites de onde a pessoa veio.
+
 ## 0.2.1 (28/12/2026)
 
 ### Segurança
