@@ -1,5 +1,6 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { LoginPage } from "@/features/auth/login/pages/login.page";
+import { ForgotPasswordPage } from "@/features/auth/password-reset/pages/forgot-password.page";
 import { SignUpPage } from "@/features/auth/signup/pages/signup.page";
 import { CustomersPage } from "@/features/customers/pages/customers.page";
 import { CustomerDetailsPage } from "@/features/customers/pages/customer-details.page";
@@ -16,6 +17,13 @@ const router = createBrowserRouter([
   {
     path: "/demo",
     element: <DemoPage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+
+  // Fora de PublicRoute: aceitar o código inicia a sessão antes da troca da senha
+  {
+    path: "/forgot-password",
+    element: <ForgotPasswordPage />,
     errorElement: <RouteErrorBoundary />,
   },
 

@@ -1,5 +1,6 @@
 import { Button } from "@/shared/components/ui/button";
 import { AuthField } from "../../components/auth-field";
+import { PASSWORD_HINT } from "../../schemas/password.schema";
 import { useSignUp } from "../hooks/use-signup";
 
 export function SignUpForm() {
@@ -32,7 +33,7 @@ export function SignUpForm() {
       <AuthField
         id="password"
         label="Senha"
-        hint="Pelo menos 8 caracteres, com maiúscula, minúscula, número e símbolo."
+        hint={PASSWORD_HINT}
         type="password"
         autoComplete="new-password"
         disabled={isPending}
