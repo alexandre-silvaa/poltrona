@@ -2,6 +2,31 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. A numeração segue o [versionamento semântico](https://semver.org/lang/pt-BR/). A `1.0.0` sai quando o Poltrona estiver pronto para dados reais de pacientes, com o cofre cifrado e a cópia de segurança.
 
+## 0.4.0 (29/12/2026)
+
+### Novo
+
+- **Cofre:** nome, contato e observações passam a ser cifrados no navegador, com uma frase que só a pessoa conhece. O banco guarda conteúdo que nem quem administra consegue ler.
+- Código de recuperação para imprimir, que abre o cofre se a frase for esquecida.
+- Tranca por botão, ao sair, em todas as abas e depois de um tempo sem uso.
+- A busca encontra nomes com ou sem acento.
+
+### Segurança
+
+- O banco recusa nome, contato ou observação que chegue sem cifrar.
+- As cópias da chave não podem ser alteradas nem apagadas, nem por quem tiver o login.
+- A conta que recebe a frase roda isolada, sem acesso à rede.
+
+### Mudou
+
+- O e-mail com o código para trocar a senha ganhou a identidade da Poltrona. Exige colar o modelo de novo no painel do Supabase.
+- O navegador não guarda nem sugere mais os dados digitados no cadastro de pacientes.
+
+### Atenção ao atualizar
+
+- Exige a migration `20261229120000_vault.sql`, aplicada junto com a publicação do site: a versão antiga não funciona com o banco novo, nem o contrário.
+- A migration não converte dados antigos. Se houver pacientes gravados em texto aberto, ela para sem mudar nada.
+
 ## 0.3.0 (28/12/2026)
 
 ### Novo

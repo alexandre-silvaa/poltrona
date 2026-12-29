@@ -19,6 +19,7 @@ Quem atende sozinho costuma controlar pagamentos em planilha ou caderno, e perde
 - **Pacientes:** cadastro com plano de cobrança (pacote mensal ou sessão avulsa), busca, filtros e inativação sem perder o histórico.
 - **Cobranças:** gera as do mês a partir dos planos, registra pagamento, cancela e reabre.
 - **Hoje:** recebido no mês, a receber, em atraso e próximos vencimentos, com o registro do pagamento ali mesmo.
+- **Cofre:** nome, contato e observações são cifrados no navegador, com uma frase que só a pessoa conhece. Veja [Como o cofre funciona](#como-o-cofre-funciona).
 - **Demonstração:** o sistema inteiro com dados inventados, sem login.
 - **Conta:** login com senha forte, senha recuperada com código por e-mail, tema claro e escuro.
 
@@ -33,27 +34,51 @@ O repositório também tem um assistente de IA para relatórios de sessão, **de
 | O isolamento entre contas é do banco (RLS) | O navegador não é barreira de segurança. Mesmo chamando a API direto, uma conta não lê nem altera os dados de outra. |
 | Paciente e plano são salvos na mesma transação | Não sobra paciente sem plano se algo falhar no meio. |
 | Nada financeiro é apagado | Cobrança é cancelada e paciente é inativado, para preservar o histórico. |
-| Paginação e filtros no servidor | A tela não carrega tudo para filtrar no navegador. |
+| Pagamentos são paginados no servidor; pacientes, no navegador | O servidor não conhece os nomes e não tem como ordenar nem procurar por eles. Quem atende sozinho tem dezenas ou centenas de pacientes, e isso cabe na memória. |
+| O banco recusa texto aberto | A coluna só aceita o formato cifrado. Se um erro no código tentar gravar um nome sem cifrar, a gravação falha em vez de vazar. |
 | A senha é recuperada com código, não com link | Leitores de e-mail abrem os links sozinhos e gastam o acesso antes da pessoa. Trocar a senha também desconecta os outros aparelhos. |
-| A página só envia dados para o próprio Supabase | Uma política de conteúdo gerada no build bloqueia qualquer outro destino. Se uma dependência for adulterada, não tem para onde mandar os dados. |
+| A página só envia dados para o próprio Supabase | Uma política de conteúdo gerada no build bloqueia qualquer outro destino. Se uma dependência for adulterada, não tem para onde mandar os dados. A conta que recebe a frase do cofre roda isolada e não acessa rede nenhuma. |
 | A demonstração usa as telas de verdade | Só a origem dos dados muda: em vez do Supabase, a memória da aba. Ninguém vê um protótipo, e nada do que a pessoa digita sai do navegador. |
+
+## Como o cofre funciona
+
+1. Ao criar o cofre, o navegador sorteia uma chave de 256 bits. É ela que cifra os dados, com AES-GCM.
+2. A frase passa pelo Argon2id, uma conta lenta de propósito e que ocupa 64 MiB de memória, e o resultado embrulha a chave. Um código impresso de 128 bits embrulha uma segunda cópia, para quando a frase for esquecida.
+3. O servidor guarda só as cópias embrulhadas e os dados cifrados. A frase, o código e a chave aberta nunca saem do navegador.
+4. Cada conteúdo é amarrado à tabela, à linha e à conta. Copiado para outro lugar, ele não abre.
+5. A chave aberta fica só na memória da aba. Recarregar, sair, clicar em "Trancar" ou ficar um tempo sem usar pede a frase de novo, em todas as abas.
+
+**O que o cofre não resolve**, e é justo saber antes de confiar:
+
+- **Nem tudo é cifrado.** Valores, datas, situação das cobranças, plano e quantidade de pacientes ficam legíveis para quem administra o banco.
+- **O código vem do servidor.** Quem conseguir trocar o site publicado consegue trocar também a cifra. A política de conteúdo reduz o risco, mas não o elimina.
+- **Aparelho invadido é cofre aberto.** Um programa malicioso no computador lê a tela e o teclado.
+- **A frase antiga continua abrindo.** As cópias antigas da chave não são apagadas, para que alguém com o login não consiga destruir o acesso do dono. Se a frase vazar, a senha da conta também precisa ser trocada.
+- **O login ainda permite estragar.** Quem descobrir a senha da conta não lê os pacientes, mas pode gravar por cima deles, e não há histórico para desfazer.
+- **Trancar descarta o que não foi salvo.** Vale para a tranca por falta de uso também.
+- **O servidor pode esconder ou voltar no tempo.** Ele não lê nem falsifica um conteúdo, mas pode devolver uma versão anterior dele.
+- **Sem a frase e sem o código, não há recuperação.** Nem para quem administra.
+
+A cifra ainda não passou por auditoria externa. Até a versão 1.0.0, use só dados inventados.
 
 ## Testes
 
 `npm test` sobe um PostgreSQL em memória ([PGlite](https://pglite.dev)), aplica as **migrations reais** e testa como usuário comum, com o RLS valendo. Não precisa de Docker nem de conta no Supabase.
 
-Os testes cobrem repetição da geração, mês curto (dia 31 em fevereiro), divisão de centavos, resumo financeiro e isolamento entre contas. O isolamento é testado em dois bancos: um criado do zero e um com as tabelas e regras antigas do painel do Supabase, que precisam terminar iguais.
+Os testes do cofre incluem um registro cifrado fixo, que precisa continuar abrindo em toda versão, e um servidor falso que confere se algum nome sai aberto do navegador.
+
+Os testes de cobrança cobrem repetição da geração, mês curto (dia 31 em fevereiro), divisão de centavos, resumo financeiro e isolamento entre contas. O isolamento é testado em dois bancos: um criado do zero e um com as tabelas e regras antigas do painel do Supabase, que precisam terminar iguais.
 
 A demonstração precisa repetir em TypeScript a regra que gera cobranças no banco. Um **teste de paridade** roda as duas com os mesmos planos e falha se derem resultados diferentes. Outro teste mede o contraste das cores nos dois temas, pela regra da WCAG.
 
 ## Como o código se organiza
 
-React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hook Form com Yup, e Supabase (PostgreSQL e autenticação).
+React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hook Form com Yup, e Supabase (PostgreSQL e autenticação). A cifra usa o WebCrypto do navegador; o Argon2id vem do [hash-wasm](https://github.com/Daninet/hash-wasm), e a lista de palavras, do [@scure/bip39](https://github.com/paulmillr/scure-bip39).
 
 ```text
 src/
 ├── app/         providers e rotas
-├── features/    auth, customers, dashboard, demo, payments, session-reports
+├── features/    auth, customers, dashboard, demo, payments, session-reports, vault
 └── shared/      componentes, hooks e infraestrutura sem regra de negócio
 supabase/
 ├── migrations/  tabelas, regras de acesso e funções do banco
@@ -95,7 +120,7 @@ npm run dev
 
 Planejado, ainda não existe:
 
-1. **Cofre:** nome, contato e anotações cifrados no navegador, antes de ir para o banco. Hoje os dados são protegidos por login e isolamento entre contas, **sem** criptografia de ponta a ponta.
+1. **Cópia de segurança:** baixar tudo em um arquivo cifrado e restaurar.
 2. **Evolução das sessões**, com texto formatado.
 3. **Recibos** em PDF e DOCX, inclusive com responsável.
 4. **Agenda** da semana.
@@ -104,7 +129,7 @@ O desenho completo está em [docs/superpowers/specs](docs/superpowers/specs/2026
 
 ## Assistente de IA (desligado)
 
-O fluxo é: áudio da sessão, transcrição, rascunho de relatório e revisão pela profissional. Também responde perguntas sobre o histórico do paciente. As funções usam o login da pessoa, nunca a chave de serviço, e não enviam nome, e-mail nem telefone do paciente.
+O fluxo é: áudio da sessão, transcrição, rascunho de relatório e revisão pela profissional. Também responde perguntas sobre o histórico do paciente. As funções usam o login da pessoa, nunca a chave de serviço, e não enviam nome, e-mail nem telefone do paciente. **Transcrição e relatório ficam fora do cofre, em texto aberto no banco:** por isso ele não deve ser ligado com dados reais.
 
 Para ativar:
 
