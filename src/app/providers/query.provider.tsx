@@ -9,9 +9,15 @@ import { toast } from "sonner";
 import { getErrorMessage } from "@/shared/infrastructure/supabase/supabase-errors";
 import { VaultError } from "@/shared/vault/vault-error";
 
-/** Trancar interrompe o que estava em andamento. Isso não é um erro para mostrar. */
+/**
+ * Trancar interrompe o que estava em andamento, e isso não é um erro para mostrar.
+ * Frase ou código errado já aparece no próprio campo.
+ */
+const isShownElsewhere = (error: unknown) =>
+  error instanceof VaultError && error.code !== "vault_unreadable";
+
 function showError(error: unknown, fallback?: string) {
-  if (error instanceof VaultError && error.code === "vault_locked") return;
+  if (isShownElsewhere(error)) return;
   toast.error(getErrorMessage(error, fallback));
 }
 

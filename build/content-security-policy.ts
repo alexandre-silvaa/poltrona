@@ -25,6 +25,7 @@ export function contentSecurityPolicy(supabaseUrl?: string): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
+    "worker-src 'self'",
     ["connect-src 'self'", ...supabaseOrigins(supabaseUrl)].join(" "),
     "manifest-src 'self'",
     "base-uri 'none'",

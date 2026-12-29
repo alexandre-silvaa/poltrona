@@ -344,6 +344,55 @@
   }
 }
 
+/* Folha do código de recuperação: só existe no papel, e sozinha. */
+[data-print-sheet] {
+  display: none;
+}
+
+@media print {
+  /* No tema escuro, o fundo da página sairia impresso. */
+  :root:has([data-print-sheet]),
+  body:has(> [data-print-sheet]) {
+    background: #fff;
+  }
+
+  body:has(> [data-print-sheet]) > :not([data-print-sheet]) {
+    display: none !important;
+  }
+
+  [data-print-sheet] {
+    display: block;
+    color: #000;
+    font-size: 12pt;
+    line-height: 1.6;
+  }
+
+  [data-print-sheet] h1 {
+    font-size: 18pt;
+    font-weight: 700;
+    margin-bottom: 8pt;
+  }
+
+  [data-print-sheet] ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6pt 18pt;
+    margin: 16pt 0;
+    font-size: 20pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    counter-reset: part;
+  }
+
+  [data-print-sheet] li::before {
+    counter-increment: part;
+    content: counter(part) " ";
+    font-size: 10pt;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

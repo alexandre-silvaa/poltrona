@@ -27,10 +27,13 @@ export function formatRecoveryCode(secret: Uint8Array): string {
 
 export const generateRecoveryCode = (): string => formatRecoveryCode(randomBytes(SECRET_BYTES));
 
+/** Desfaz as confusões comuns ao copiar do papel: O por 0, I ou L por 1, espaços e traços. */
+export const normalizeRecoveryCode = (text: string): string =>
+  text.toUpperCase().replace(/[\s-]/g, "").replaceAll("O", "0").replace(/[IL]/g, "1");
+
 /** Devolve o segredo, ou `null` se o código estiver incompleto ou com erro de digitação. */
 export function parseRecoveryCode(text: string): Bytes | null {
-  const digits = [...text.toUpperCase().replace(/[\s-]/g, "").replaceAll("O", "0").replace(/[IL]/g, "1")]
-    .map((char) => ALPHABET.indexOf(char));
+  const digits = [...normalizeRecoveryCode(text)].map((char) => ALPHABET.indexOf(char));
   if (digits.length !== DATA_CHARS + CHECK_CHARS || digits.includes(-1)) return null;
 
   const data = digits.slice(0, DATA_CHARS);

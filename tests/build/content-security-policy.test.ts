@@ -37,6 +37,9 @@ describe("política de conteúdo da página", () => {
 
     expect(policy).not.toMatch(/\*|unsafe-eval/);
     expect(policy).toMatch(/default-src 'none'/);
+    // A conta da frase roda em um worker do próprio site, com política própria.
+    expect(policy).toMatch(/worker-src 'self'(;|$)/);
+    expect(policy).not.toMatch(/wasm/);
     expect(policy).toMatch(/script-src 'self'(;|$)/);
   });
 });
