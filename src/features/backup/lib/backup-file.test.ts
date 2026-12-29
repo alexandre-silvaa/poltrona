@@ -36,6 +36,17 @@ const content: BackupContent = {
     },
   ],
   payments: [],
+  slots: [
+    {
+      id: "s1",
+      customer_id: "c1",
+      start_time: "16:30:00",
+      start_date: "2026-07-14",
+      end_date: null,
+      created_at: "2026-07-01T12:00:00+00:00",
+    },
+  ],
+  appointments: [],
 };
 
 let vault: VaultSession;
@@ -65,7 +76,7 @@ describe("arquivo da cópia de segurança", () => {
   });
 
   it("não mostra nada em texto aberto, nem valores e datas de cobrança", () => {
-    expect(text).not.toMatch(/marina|lopes|manhã|723|2026-07|PACKAGE/i);
+    expect(text).not.toMatch(/marina|lopes|manhã|723|2026-07|16:30|PACKAGE/i);
   });
 
   it("diz de quando é antes de abrir", () => {
@@ -95,6 +106,26 @@ describe("arquivo da cópia de segurança", () => {
     const file = changed({ keys: { passphrase: keys.passphrase, recovery: null } });
     expect(await open(file)).toEqual(content);
     await expect(open(file, { code })).rejects.toMatchObject({ code: "vault_wrong_secret" });
+  });
+
+  // Não trocar os nomes fixos: é o formato dos arquivos que já foram baixados.
+  it("abre um arquivo da versão 1, que não tinha agenda", async () => {
+    const { customers, plans, payments } = content;
+    const old = { customers, plans, payments };
+    const file = {
+      app: "poltrona",
+      kind: "backup",
+      v: 1,
+      createdAt: CREATED_AT,
+      ownerId: OWNER,
+      keys,
+      sealed: await vault.seal("backup:v1", CREATED_AT, old),
+    };
+    expect(await open(JSON.stringify(file))).toEqual({ ...old, slots: [], appointments: [] });
+  });
+
+  it("avisa às versões antigas que tem mais coisa", () => {
+    expect(readBackupFile(text).v).toBe(2);
   });
 
   it.each([

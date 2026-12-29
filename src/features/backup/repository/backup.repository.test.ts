@@ -45,6 +45,24 @@ const payment = {
   sequence: 1,
   created_at: AT,
 };
+const slot = {
+  id: "s1",
+  customer_id: "c1",
+  start_time: "14:00:00",
+  start_date: "2026-07-07",
+  end_date: null,
+  created_at: AT,
+};
+const appointment = {
+  id: "a1",
+  customer_id: "c1",
+  weekly_slot_id: "s1",
+  slot_date: "2026-07-14",
+  session_date: "2026-07-15",
+  start_time: "09:30:00",
+  status: "DONE",
+  created_at: AT,
+};
 
 /** Servidor que devolve no máximo mil linhas por vez, como o de verdade. */
 function serve(tables: Record<string, Row[]>) {
@@ -56,7 +74,7 @@ function serve(tables: Record<string, Row[]>) {
 }
 
 describe("ler tudo para a cópia", () => {
-  it("traz pacientes, planos e cobranças abertos, sem o conteúdo cifrado", async () => {
+  it("traz pacientes, planos, cobranças e agenda abertos, sem o conteúdo cifrado", async () => {
     const vault = await createOpenVault();
     const { client } = createFakeSupabase(
       serve({
@@ -66,6 +84,8 @@ describe("ler tudo para a cópia", () => {
           { ...payment, sealed: await vault.seal("payments", "m1", { notes: "Pagou adiantado." }) },
           { ...payment, id: "m2", sequence: 2, sealed: null },
         ],
+        weekly_slots: [slot],
+        appointments: [appointment],
       }),
     );
 
@@ -76,6 +96,8 @@ describe("ler tudo para a cópia", () => {
         { ...payment, content: { notes: "Pagou adiantado." } },
         { ...payment, id: "m2", sequence: 2, content: null },
       ],
+      slots: [slot],
+      appointments: [appointment],
     });
   });
 
@@ -140,8 +162,13 @@ describe("restaurar", () => {
       { ...payment, content: { notes: "Pagou adiantado." } },
       { ...payment, id: "m2", sequence: 2, content: null },
     ],
+    slots: [slot],
+    appointments: [appointment],
   };
-  type Sent = Record<"p_customers" | "p_plans" | "p_payments", Record<string, string>[]>;
+  type Sent = Record<
+    "p_customers" | "p_plans" | "p_payments" | "p_slots" | "p_appointments",
+    Record<string, string>[]
+  >;
 
   it("cifra tudo com a chave desta conta, com ids novos", async () => {
     const vault = await createOpenVault();
@@ -150,8 +177,8 @@ describe("restaurar", () => {
     expect(await createBackupRepository(client, vault).restore(content)).toBe(2);
 
     expect(requests.map(({ path }) => path)).toEqual(["/rpc/restore_backup"]);
-    expect(sent()).not.toMatch(/marina|lopes|manhã|adiantado|"content"|"(c1|c2|p1|m1|m2)"/i);
-    const { p_customers, p_plans, p_payments } = requests[0]!.body as Sent;
+    expect(sent()).not.toMatch(/marina|lopes|manhã|adiantado|"content"|"(c1|c2|p1|m1|m2|s1|a1)"/i);
+    const { p_customers, p_plans, p_payments, p_slots, p_appointments } = requests[0]!.body as Sent;
     const [first, second] = p_customers;
     expect(await vault.unseal("customers", first!.id!, first!.sealed!)).toEqual(person("Marina Lopes"));
     expect(first).toMatchObject({ is_active: false, created_at: AT });
@@ -164,6 +191,10 @@ describe("restaurar", () => {
       notes: "Pagou adiantado.",
     });
     expect(p_payments[1]!.sealed).toBeNull();
+    expect(p_slots).toEqual([{ ...slot, id: p_slots[0]!.id, customer_id: first!.id }]);
+    expect(p_appointments).toEqual([
+      { ...appointment, id: p_appointments[0]!.id, customer_id: first!.id, weekly_slot_id: p_slots[0]!.id },
+    ]);
   });
 
   it("não manda nada com o cofre trancado", async () => {

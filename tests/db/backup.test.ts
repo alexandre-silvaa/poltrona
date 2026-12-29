@@ -1,9 +1,11 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  APPOINTMENT_COLUMNS,
   CUSTOMER_COLUMNS,
   PAYMENT_COLUMNS,
   PLAN_COLUMNS,
+  SLOT_COLUMNS,
 } from "../../src/features/backup/lib/backup-content";
 import { ANA, applyMigrations, BIA, createDatabase, generate, queryAs, saveCustomer, SEALED } from "./database";
 
@@ -53,12 +55,41 @@ const payment = (change: Row = {}): Row => ({
   ...change,
 });
 
-const restore = (user: string, customers = [customer()], plans = [plan()], payments = [payment()]) =>
-  queryAs<{ restored: number }>(db, user, "select public.restore_backup($1, $2, $3) as restored", [
-    JSON.stringify(customers),
-    JSON.stringify(plans),
-    JSON.stringify(payments),
-  ]);
+const slot = (change: Row = {}): Row => ({
+  id: id(5),
+  customer_id: id(1),
+  start_time: "14:30:00",
+  start_date: "2026-01-13",
+  end_date: "2026-06-30",
+  created_at: "2026-01-10T10:00:00Z",
+  ...change,
+});
+const appointment = (change: Row = {}): Row => ({
+  id: id(6),
+  customer_id: id(1),
+  weekly_slot_id: id(5),
+  slot_date: "2026-01-20",
+  session_date: "2026-01-21",
+  start_time: "09:00:00",
+  status: "DONE",
+  created_at: "2026-01-10T10:00:00Z",
+  ...change,
+});
+
+const restore = (
+  user: string,
+  customers = [customer()],
+  plans = [plan()],
+  payments = [payment()],
+  slots = [slot()],
+  appointments = [appointment()],
+) =>
+  queryAs<{ restored: number }>(
+    db,
+    user,
+    "select public.restore_backup($1, $2, $3, $4, $5) as restored",
+    [customers, plans, payments, slots, appointments].map((rows) => JSON.stringify(rows)),
+  );
 
 const count = async (user: string, table: string) =>
   (await queryAs<{ n: number }>(db, user, `select count(*)::int as n from public.${table}`))[0]!.n;
@@ -82,6 +113,17 @@ describe("restaurar uma cópia", () => {
     await same("customers", customer());
     await same("billing_plans", plan());
     await same("payments", payment());
+    await same("weekly_slots", slot());
+    await same("appointments", appointment());
+  });
+
+  it("o site e as cópias da versão anterior, sem agenda, continuam funcionando", async () => {
+    const sql =
+      "select public.restore_backup(p_customers => $1, p_plans => $2, p_payments => $3) as restored";
+    const params = [[customer()], [plan()], [payment()]].map((rows) => JSON.stringify(rows));
+    expect(await queryAs(db, ANA, sql, params)).toEqual([{ restored: 1 }]);
+    expect(await count(ANA, "payments")).toBe(1);
+    expect(await count(ANA, "weekly_slots")).toBe(0);
   });
 
   it("gerar o mês de novo depois de restaurar não duplica", async () => {
@@ -110,9 +152,14 @@ describe("restaurar uma cópia", () => {
     ["tipo de plano inventado", [ANA, undefined, [plan({ type: "OUTRO" })]]],
     ["cobrança sem paciente", [ANA, undefined, undefined, [payment({ customer_id: id(9) })]]],
     ["cobrança repetida", [ANA, undefined, undefined, [payment(), payment({ id: id(4) })]]],
+    ["horário quebrado", [ANA, undefined, undefined, undefined, [slot({ start_time: "14:15" })]]],
+    ["sessão sem paciente", [ANA, undefined, undefined, undefined, undefined, [appointment({ customer_id: id(9) })]]],
+    ["situação de sessão inventada", [ANA, undefined, undefined, undefined, undefined, [appointment({ status: "X" })]]],
   ])("com %s, desfaz tudo", async (_, args) => {
     await expect(restore(...args)).rejects.toBeDefined();
-    for (const table of ["customers", "billing_plans", "payments"]) expect(await count(ANA, table)).toBe(0);
+    for (const table of ["customers", "billing_plans", "payments", "weekly_slots", "appointments"]) {
+      expect(await count(ANA, table)).toBe(0);
+    }
   });
 
   it("o dono é quem chama, mesmo que o arquivo diga outro", async () => {
@@ -128,6 +175,9 @@ describe("restaurar uma cópia", () => {
     );
     await expect(
       restore(ANA, undefined, undefined, [payment({ billing_plan_id: other.planId })]),
+    ).rejects.toThrow("row-level security");
+    await expect(
+      restore(ANA, undefined, undefined, undefined, [slot({ customer_id: other.customerId })]),
     ).rejects.toThrow("row-level security");
   });
 
@@ -182,6 +232,8 @@ describe("nada fica de fora da cópia", () => {
     ["customers", CUSTOMER_COLUMNS],
     ["billing_plans", PLAN_COLUMNS],
     ["payments", PAYMENT_COLUMNS],
+    ["weekly_slots", SLOT_COLUMNS],
+    ["appointments", APPOINTMENT_COLUMNS],
   ])("toda coluna de %s vai na cópia", async (table, copied) => {
     // O dono é a conta que restaura, a cifra é refeita e a data de alteração é do banco.
     const rebuilt = ["owner_id", "updated_at", "sealed"];
@@ -190,7 +242,7 @@ describe("nada fica de fora da cópia", () => {
   });
 
   it("toda tabela é copiada ou tem motivo para não ser", async () => {
-    const copied = ["customers", "billing_plans", "payments"];
+    const copied = ["customers", "billing_plans", "payments", "weekly_slots", "appointments"];
     const leftOut = [
       "backup_status", // só a data do último arquivo
       "profiles", // nome de quem usa, refeito no cadastro

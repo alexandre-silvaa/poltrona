@@ -14,6 +14,60 @@ export type Database = {
   };
   public: {
     Tables: {
+      appointments: {
+        Row: {
+          created_at: string;
+          customer_id: string;
+          id: string;
+          owner_id: string;
+          session_date: string;
+          slot_date: string | null;
+          start_time: string;
+          status: string;
+          updated_at: string;
+          weekly_slot_id: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          customer_id: string;
+          id?: string;
+          owner_id?: string;
+          session_date: string;
+          slot_date?: string | null;
+          start_time: string;
+          status?: string;
+          updated_at?: string;
+          weekly_slot_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          customer_id?: string;
+          id?: string;
+          owner_id?: string;
+          session_date?: string;
+          slot_date?: string | null;
+          start_time?: string;
+          status?: string;
+          updated_at?: string;
+          weekly_slot_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "appointments_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "appointments_weekly_slot_id_fkey";
+            columns: ["weekly_slot_id"];
+            isOneToOne: false;
+            referencedRelation: "weekly_slots";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       backup_status: {
         Row: {
           last_backup_at: string;
@@ -329,11 +383,56 @@ export type Database = {
         };
         Relationships: [];
       };
+      weekly_slots: {
+        Row: {
+          created_at: string;
+          customer_id: string;
+          end_date: string | null;
+          id: string;
+          owner_id: string;
+          start_date: string;
+          start_time: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          customer_id: string;
+          end_date?: string | null;
+          id?: string;
+          owner_id?: string;
+          start_date: string;
+          start_time: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          customer_id?: string;
+          end_date?: string | null;
+          id?: string;
+          owner_id?: string;
+          start_date?: string;
+          start_time?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "weekly_slots_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      change_weekly_slot: {
+        Args: { p_slot_id: string; p_last_date: string; p_start_date: string; p_start_time: string };
+        Returns: Database["public"]["Tables"]["weekly_slots"]["Row"];
+      };
       generate_month_payments: {
         Args: { p_month: string };
         Returns: number;
@@ -354,7 +453,13 @@ export type Database = {
         }[];
       };
       restore_backup: {
-        Args: { p_customers: Json; p_plans: Json; p_payments: Json };
+        Args: {
+          p_customers: Json;
+          p_plans: Json;
+          p_payments: Json;
+          p_slots?: Json;
+          p_appointments?: Json;
+        };
         Returns: number;
       };
       save_customer_with_billing_plan: {

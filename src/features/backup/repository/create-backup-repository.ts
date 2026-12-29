@@ -70,10 +70,37 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
     );
   }
 
+  const readSlots = () =>
+    fetchAll((from, to) =>
+      client
+        .from("weekly_slots")
+        .select("id, customer_id, start_time, start_date, end_date, created_at", { count: "exact" })
+        .order("id")
+        .range(from, to),
+    );
+
+  const readAppointments = () =>
+    fetchAll((from, to) =>
+      client
+        .from("appointments")
+        .select(
+          "id, customer_id, weekly_slot_id, slot_date, session_date, start_time, status, created_at",
+          { count: "exact" },
+        )
+        .order("id")
+        .range(from, to),
+    );
+
   return {
     async readAll(): Promise<BackupContent> {
-      const [customers, plans, payments] = await Promise.all([readCustomers(), readPlans(), readPayments()]);
-      const content = { customers, plans, payments };
+      const [customers, plans, payments, slots, appointments] = await Promise.all([
+        readCustomers(),
+        readPlans(),
+        readPayments(),
+        readSlots(),
+        readAppointments(),
+      ]);
+      const content = { customers, plans, payments, slots, appointments };
       if (!isConsistent(content)) throw new BackupError("backup_changed_while_reading");
       return content;
     },
@@ -81,7 +108,7 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
     /** Só funciona em conta sem pacientes. Devolve quantos pacientes voltaram. */
     async restore(content: BackupContent): Promise<number> {
       if (!isConsistent(content)) throw new BackupError("backup_damaged");
-      const { customers, plans, payments } = withNewIds(content);
+      const { customers, plans, payments, slots, appointments } = withNewIds(content);
 
       const sealedCustomers = await Promise.all(
         customers.map(async ({ content: opened, ...row }) => ({
@@ -100,6 +127,8 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
         p_customers: sealedCustomers satisfies Json,
         p_plans: plans satisfies Json,
         p_payments: sealedPayments satisfies Json,
+        p_slots: slots satisfies Json,
+        p_appointments: appointments satisfies Json,
       });
       if (error) throw error;
       return data;

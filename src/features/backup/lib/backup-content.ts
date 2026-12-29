@@ -28,6 +28,24 @@ export const PAYMENT_COLUMNS = [
   "sequence",
   "created_at",
 ] as const;
+export const SLOT_COLUMNS = [
+  "id",
+  "customer_id",
+  "start_time",
+  "start_date",
+  "end_date",
+  "created_at",
+] as const;
+export const APPOINTMENT_COLUMNS = [
+  "id",
+  "customer_id",
+  "weekly_slot_id",
+  "slot_date",
+  "session_date",
+  "start_time",
+  "status",
+  "created_at",
+] as const;
 
 export type BackupCustomer = Pick<Tables<"customers">, (typeof CUSTOMER_COLUMNS)[number]> & {
   /** Nulo se o registro não abriu na hora da cópia. */
@@ -39,29 +57,31 @@ export type BackupPayment = Pick<Tables<"payments">, (typeof PAYMENT_COLUMNS)[nu
   /** Havia uma observação, mas ela não abriu na hora da cópia. */
   unreadable?: boolean;
 };
+export type BackupSlot = Pick<Tables<"weekly_slots">, (typeof SLOT_COLUMNS)[number]>;
+export type BackupAppointment = Pick<Tables<"appointments">, (typeof APPOINTMENT_COLUMNS)[number]>;
 
 /** Tudo o que a conta tem, já aberto. Só existe na memória e dentro do arquivo cifrado. */
 export type BackupContent = {
   customers: BackupCustomer[];
   plans: BackupPlan[];
   payments: BackupPayment[];
+  slots: BackupSlot[];
+  appointments: BackupAppointment[];
 };
 
 const idsOf = (rows: { id: string }[]) => new Set(rows.map(({ id }) => id));
 
 /** Sem repetição e sem ligação solta. Falha se outro aparelho gravou durante a leitura. */
-export function isConsistent({ customers, plans, payments }: BackupContent): boolean {
+export function isConsistent(content: BackupContent): boolean {
+  const { customers, plans, payments, slots, appointments } = content;
   const customerIds = idsOf(customers);
   const planIds = idsOf(plans);
+  const slotIds = idsOf(slots);
   return (
-    customerIds.size === customers.length &&
-    planIds.size === plans.length &&
-    idsOf(payments).size === payments.length &&
-    plans.every((plan) => customerIds.has(plan.customer_id)) &&
-    payments.every(
-      ({ customer_id, billing_plan_id }) =>
-        customerIds.has(customer_id) && (billing_plan_id === null || planIds.has(billing_plan_id)),
-    )
+    Object.values(content).every((rows) => idsOf(rows).size === rows.length) &&
+    [...plans, ...payments, ...slots, ...appointments].every((row) => customerIds.has(row.customer_id)) &&
+    payments.every((row) => row.billing_plan_id === null || planIds.has(row.billing_plan_id)) &&
+    appointments.every((row) => row.weekly_slot_id === null || slotIds.has(row.weekly_slot_id))
   );
 }
 
@@ -70,19 +90,28 @@ export const countUnreadable = ({ customers, payments }: BackupContent): number 
   payments.filter(({ unreadable }) => unreadable).length;
 
 /** Os ids são trocados porque os antigos podem ainda existir, na conta de onde a cópia saiu. */
-export function withNewIds({ customers, plans, payments }: BackupContent): BackupContent {
+export function withNewIds(content: BackupContent): BackupContent {
+  const { customers, plans, payments, slots, appointments } = content;
   const newIds = new Map(
-    [...customers, ...plans, ...payments].map(({ id }) => [id, crypto.randomUUID() as string]),
+    Object.values(content).flatMap((rows) => rows.map(({ id }) => [id, crypto.randomUUID() as string])),
   );
   const next = (id: string) => newIds.get(id)!;
+  const renew = <T extends { id: string; customer_id: string }>(row: T): T => ({
+    ...row,
+    id: next(row.id),
+    customer_id: next(row.customer_id),
+  });
   return {
     customers: customers.map((row) => ({ ...row, id: next(row.id) })),
-    plans: plans.map((row) => ({ ...row, id: next(row.id), customer_id: next(row.customer_id) })),
+    plans: plans.map(renew),
     payments: payments.map((row) => ({
-      ...row,
-      id: next(row.id),
-      customer_id: next(row.customer_id),
+      ...renew(row),
       billing_plan_id: row.billing_plan_id && next(row.billing_plan_id),
+    })),
+    slots: slots.map(renew),
+    appointments: appointments.map((row) => ({
+      ...renew(row),
+      weekly_slot_id: row.weekly_slot_id && next(row.weekly_slot_id),
     })),
   };
 }
