@@ -222,6 +222,7 @@ export function CustomersPage() {
                       variant="ghost"
                       size="icon"
                       aria-label={`Editar ${customer.name}`}
+                      disabled={customer.unreadable}
                       onClick={() => openEdit(customer)}
                     >
                       <Edit2 className="size-4" />
@@ -313,6 +314,7 @@ export function CustomersPage() {
                             variant="ghost"
                             size="icon-sm"
                             aria-label={`Editar ${customer.name}`}
+                            disabled={customer.unreadable}
                             onClick={(e) => {
                               e.stopPropagation();
                               openEdit(customer);

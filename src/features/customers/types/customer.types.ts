@@ -1,8 +1,19 @@
-import type { Tables, TablesUpdate } from "@/shared/@types/database.types";
+import type { Tables } from "@/shared/@types/database.types";
 import type { AmountMode, BillingPlanType } from "@/shared/types/domain.enums";
 
-export type Customer = Tables<"customers">;
-export type CustomerUpdate = TablesUpdate<"customers">;
+/** O que só existe aberto no navegador. No banco, vai tudo cifrado em `sealed`. */
+export type CustomerContent = {
+  name: string;
+  email: string | null;
+  phone: string | null;
+  notes: string | null;
+};
+
+export type Customer = Omit<Tables<"customers">, "sealed"> &
+  CustomerContent & {
+    /** O conteúdo não abriu. Editar apagaria o que está guardado, então fica bloqueado. */
+    unreadable?: boolean;
+  };
 
 export type CustomerBillingPlan = Pick<
   Tables<"billing_plans">,

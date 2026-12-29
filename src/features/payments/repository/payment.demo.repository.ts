@@ -1,6 +1,8 @@
 import { addDays, endOfMonth, format, getDate, parseISO } from "date-fns";
 import type { DemoStore } from "@/features/demo/demo.store";
 import { AmountMode, BillingPlanType, PaymentStatus } from "@/shared/types/domain.enums";
+import { paginate } from "@/shared/utils/paginate";
+import { matchesSearch } from "@/shared/utils/search";
 import { getPaymentDisplayStatus, todayISODate } from "../constants/payment.labels";
 import type { Payment, PaymentRow, SavePaymentDTO } from "../types/payment.types";
 import type { PaymentRepository } from "./payment.repository";
@@ -86,12 +88,11 @@ export function createDemoPaymentRepository(
 
   return {
     async list({ page, pageSize, filters }) {
-      const search = filters?.search?.trim().toLowerCase();
       const found = store.payments
         .map(toPayment)
         .filter(
           (payment) =>
-            (!search || payment.customer?.name.toLowerCase().includes(search)) &&
+            matchesSearch(filters?.search ?? "", payment.customer?.name) &&
             (!filters?.customerId || payment.customer_id === filters.customerId) &&
             (!filters?.status ||
               filters.status === "all" ||
@@ -104,15 +105,7 @@ export function createDemoPaymentRepository(
             b.due_date.localeCompare(a.due_date) || b.created_at.localeCompare(a.created_at),
         );
 
-      return {
-        data: found.slice((page - 1) * pageSize, page * pageSize),
-        pagination: {
-          page,
-          pageSize,
-          total: found.length,
-          totalPages: Math.ceil(found.length / pageSize),
-        },
-      };
+      return paginate(found, { page, pageSize });
     },
 
     async listOpenByDueDate({ overdue, limit }) {

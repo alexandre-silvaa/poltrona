@@ -21,6 +21,11 @@ const SUPABASE_ERROR_MESSAGES: Record<string, string> = {
   bad_jwt: "Sua sessão expirou. Faça login novamente.",
   token_expired: "O link de confirmação expirou.",
 
+  // Cofre (VaultError)
+  vault_locked: "O cofre está trancado. Abra com a sua frase.",
+  vault_unreadable: "Este conteúdo não abre com a chave do seu cofre.",
+  vault_wrong_secret: "Não abriu. Confira se digitou tudo certo.",
+
   // Postgres Database Errors (Postgrest codes)
   "23505": "Este registro já existe.", // unique_violation
   "23503": "Registro dependente não encontrado.", // foreign_key_violation

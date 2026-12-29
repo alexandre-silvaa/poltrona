@@ -187,9 +187,9 @@ export function PaymentsList({
                       {showCustomer && (
                         <TableCell className="pl-4">
                           <CustomerLink payment={payment} className="text-sm font-medium" />
-                          {payment.notes && (
+                          {(payment.notes || payment.unreadable) && (
                             <p className="max-w-56 truncate text-xs text-muted-foreground">
-                              {payment.notes}
+                              {payment.notes ?? "Observação que não abre"}
                             </p>
                           )}
                         </TableCell>

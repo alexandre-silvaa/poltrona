@@ -7,17 +7,24 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/shared/infrastructure/supabase/supabase-errors";
+import { VaultError } from "@/shared/vault/vault-error";
+
+/** Trancar interrompe o que estava em andamento. Isso não é um erro para mostrar. */
+function showError(error: unknown, fallback?: string) {
+  if (error instanceof VaultError && error.code === "vault_locked") return;
+  toast.error(getErrorMessage(error, fallback));
+}
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error) => {
-      toast.error(getErrorMessage(error, "Erro ao carregar os dados."));
+      showError(error, "Erro ao carregar os dados.");
     },
   }),
 
   mutationCache: new MutationCache({
     onError: (error) => {
-      toast.error(getErrorMessage(error));
+      showError(error);
     },
   }),
 
