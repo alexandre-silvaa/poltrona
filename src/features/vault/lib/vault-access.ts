@@ -6,6 +6,8 @@ import {
   unwrapWithRecoveryCode,
   wrapWithPassphrase,
   wrapWithRecoveryCode,
+  type PassphraseWrap,
+  type RecoveryWrap,
 } from "@/shared/vault/crypto/wrapped-key";
 import { VaultError } from "@/shared/vault/vault-error";
 import type { VaultSession } from "@/shared/vault/vault-session";
@@ -39,10 +41,10 @@ const isConflict = (error: unknown) => (error as { code?: string } | null)?.code
 async function unwrapAny<T>(
   copies: { wrapped: T }[],
   unwrap: (wrapped: T) => Promise<Bytes>,
-): Promise<{ raw: Bytes } & OpenResult> {
+): Promise<{ raw: Bytes; wrapped: T } & OpenResult> {
   for (const [index, { wrapped }] of copies.entries()) {
     try {
-      return { raw: await unwrap(wrapped), usedOldSecret: index > 0 };
+      return { raw: await unwrap(wrapped), wrapped, usedOldSecret: index > 0 };
     } catch (error) {
       if (!(error instanceof VaultError)) throw error;
     }
@@ -142,6 +144,18 @@ export function createVaultAccess({ repository, vault, ownerId, derive }: VaultA
         await wrapWithPassphrase(raw, next, ownerId, derive),
       );
       raw.fill(0);
+    },
+
+    /**
+     * Cópias da chave que vão dentro da cópia de segurança. A da frase é a que
+     * abriu agora, e não a mais nova: a mais nova pode ter outra frase.
+     */
+    async exportKeys(
+      passphrase: string,
+    ): Promise<{ passphrase: PassphraseWrap; recovery: RecoveryWrap | null }> {
+      const { keys, raw, wrapped } = await unwrapCurrent(passphrase);
+      raw.fill(0);
+      return { passphrase: wrapped, recovery: keys.recovery[0]?.wrapped ?? null };
     },
 
     async replaceRecoveryCode(passphrase: string, newCode: string): Promise<void> {
