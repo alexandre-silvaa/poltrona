@@ -1,6 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ANA, BIA, createDatabase, generate, queryAs, saveCustomer } from "./database";
+import { ANA, BIA, createDatabase, generate, queryAs, saveCustomer, SEALED } from "./database";
 
 describe.each(["new", "panel"] as const)("isolamento entre usuários (banco: %s)", (origin) => {
   let db: PGlite;
@@ -53,8 +53,8 @@ describe.each(["new", "panel"] as const)("isolamento entre usuários (banco: %s)
         db,
         BIA,
         `select public.save_customer_with_billing_plan(
-           $1, 'Invasão', '', '', '', 'PACKAGE', 1, 'TOTAL', 1, '2026-01-01')`,
-        [customerId],
+           $1, false, $2, 'PACKAGE', 1, 'TOTAL', 1, '2026-01-01')`,
+        [customerId, SEALED],
       ),
     ).rejects.toThrow("customer not found");
   });
@@ -76,7 +76,7 @@ describe.each(["new", "panel"] as const)("isolamento entre usuários (banco: %s)
 
   it("não cria registro em nome de outra pessoa", async () => {
     await expect(
-      queryAs(db, BIA, "insert into public.customers (owner_id, name) values ($1, 'X')", [ANA]),
+      queryAs(db, BIA, "insert into public.customers (owner_id, sealed) values ($1, $2)", [ANA, SEALED]),
     ).rejects.toThrow("row-level security");
   });
 

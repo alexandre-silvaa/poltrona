@@ -12,20 +12,25 @@ export type DatabaseOrigin = "new" | "panel";
 
 const readTestSql = (file: string) => readFileSync(path.join(import.meta.dirname, file), "utf8");
 
-export async function applyMigrations(db: PGlite) {
+/** `before`: para antes desta migration, para testar a passagem por ela. */
+export async function applyMigrations(db: PGlite, { before }: { before?: string } = {}) {
   for (const file of readdirSync(MIGRATIONS).sort()) {
+    if (before && file >= before) break;
     await db.exec(readFileSync(path.join(MIGRATIONS, file), "utf8"));
   }
 }
 
 /** Postgres em memória com as migrations reais aplicadas e dois usuários. */
-export async function createDatabase(origin: DatabaseOrigin = "new") {
+export async function createDatabase(
+  origin: DatabaseOrigin = "new",
+  options: Parameters<typeof applyMigrations>[1] = {},
+) {
   // Datas como texto, para o fuso da máquina não mudar o dia.
   const db = await PGlite.create({ parsers: { [types.DATE]: (value) => value } });
 
   await db.exec(readTestSql("base-schema.sql"));
   if (origin === "panel") await db.exec(readTestSql("panel-schema.sql"));
-  await applyMigrations(db);
+  await applyMigrations(db, options);
   await db.query("insert into auth.users (id) values ($1), ($2)", [ANA, BIA]);
 
   return db;
@@ -45,6 +50,9 @@ export async function queryAs<T>(
   });
 }
 
+/** Tem a forma de um conteúdo cifrado, que é tudo o que o banco consegue conferir. */
+export const SEALED = `v1.${"A".repeat(16)}.${"B".repeat(363)}`;
+
 type PlanInput = {
   type?: "PACKAGE" | "SINGLE" | "MONTHLY";
   amount?: number;
@@ -59,8 +67,10 @@ export async function saveCustomer(db: PGlite, userId: string, plan: PlanInput =
     db,
     userId,
     `select id from public.save_customer_with_billing_plan(
-       null, 'Paciente Exemplo', '', '', '', $1, $2, $3, $4, $5)`,
+       $1, true, $2, $3, $4, $5, $6, $7)`,
     [
+      crypto.randomUUID(),
+      SEALED,
       plan.type ?? "PACKAGE",
       plan.amount ?? 400,
       plan.amountMode ?? "TOTAL",
