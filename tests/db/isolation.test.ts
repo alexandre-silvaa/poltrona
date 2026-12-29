@@ -19,6 +19,25 @@ describe("isolamento entre usuários", () => {
     expect(await queryAs(db, BIA, `select id from public.${table}`)).toEqual([]);
   });
 
+  it("só tem as regras das migrations, com o RLS ligado", async () => {
+    const { rows } = await db.query(
+      `select tablename, policyname from pg_policies
+       where schemaname = 'public' and policyname <> tablename || '_' || lower(cmd) || '_own'`,
+    );
+    const { rows: open } = await db.query(
+      `select relname from pg_class
+       where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`,
+    );
+
+    expect(rows).toEqual([]);
+    expect(open).toEqual([]);
+  });
+
+  it("não apaga cobrança, nem a própria", async () => {
+    await queryAs(db, ANA, "delete from public.payments");
+    expect(await queryAs(db, ANA, "select id from public.payments")).toHaveLength(1);
+  });
+
   it("não altera dados de outra conta", async () => {
     const changed = await queryAs(
       db,

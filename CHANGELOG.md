@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. A numeração segue o [versionamento semântico](https://semver.org/lang/pt-BR/). A `1.0.0` sai quando o Poltrona estiver pronto para dados reais de pacientes, com o cofre cifrado e a cópia de segurança.
 
+## 0.2.1 (28/12/2026)
+
+### Segurança
+
+- Remove regras de acesso antigas, criadas pelo painel do Supabase, que anulavam a conferência de plano e de paciente ao gravar cobranças.
+
 ## 0.2.0 (28/12/2026)
 
 O Psi Payments passa a se chamar **Poltrona**.

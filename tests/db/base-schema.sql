@@ -62,3 +62,11 @@ create table public.payments (
 -- O Supabase libera as tabelas para estes papéis; quem protege é o RLS.
 grant usage on schema public to anon, authenticated;
 grant all on all tables in schema public to anon, authenticated;
+
+-- Regras que o painel criou junto com as tabelas. No Postgres basta uma permitir,
+-- então elas anulavam as regras das migrations. A de payments foi vista no banco
+-- real; as outras estão aqui por precaução.
+create policy "Users can manage own profile" on public.profiles for all using (auth.uid() = id);
+create policy "Users can manage own customers" on public.customers for all using (auth.uid() = owner_id);
+create policy "Users can manage own billing plans" on public.billing_plans for all using (auth.uid() = owner_id);
+create policy "Users can manage own payments" on public.payments for all using (auth.uid() = owner_id);
