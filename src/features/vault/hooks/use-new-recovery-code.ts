@@ -23,6 +23,7 @@ export function useNewRecoveryCode(onDone: () => void) {
   const mutation = useAppMutation({
     mutationKey: vaultKeys.change,
     gcTime: 0,
+    meta: { showsOwnError: true },
     mutationFn: ({ passphrase }: OpenFormData) => access.replaceRecoveryCode(passphrase, code),
     onSuccess: () => {
       toast.success("Código novo pronto para uso.");

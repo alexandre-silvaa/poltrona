@@ -9,6 +9,17 @@ import { toast } from "sonner";
 import { getErrorMessage } from "@/shared/infrastructure/supabase/supabase-errors";
 import { VaultError } from "@/shared/vault/vault-error";
 
+interface AppMutationMeta extends Record<string, unknown> {
+  /** A tela já mostra o erro perto do campo: não repetir no aviso do canto. */
+  showsOwnError?: boolean;
+}
+
+declare module "@tanstack/react-query" {
+  interface Register {
+    mutationMeta: AppMutationMeta;
+  }
+}
+
 /**
  * Trancar interrompe o que estava em andamento, e isso não é um erro para mostrar.
  * Frase ou código errado já aparece no próprio campo.
@@ -29,8 +40,8 @@ const queryClient = new QueryClient({
   }),
 
   mutationCache: new MutationCache({
-    onError: (error) => {
-      showError(error);
+    onError: (error, _variables, _context, mutation) => {
+      if (!mutation.meta?.showsOwnError) showError(error);
     },
   }),
 

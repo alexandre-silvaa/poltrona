@@ -17,6 +17,7 @@ export function useChangePassphrase(onDone: () => void) {
   const mutation = useAppMutation({
     mutationKey: vaultKeys.change,
     gcTime: 0,
+    meta: { showsOwnError: true },
     mutationFn: ({ current, passphrase }: ChangePassphraseFormData) =>
       access.changePassphrase(current, passphrase),
     onSuccess: () => {

@@ -16,6 +16,7 @@ export function useOpenVault() {
   const mutation = useAppMutation({
     // Sem isto, a frase digitada ficaria guardada no cache das mutações.
     gcTime: 0,
+    meta: { showsOwnError: true },
     mutationFn: ({ passphrase }: OpenFormData) => access.openWithPassphrase(passphrase),
     onSuccess: ({ usedOldSecret }) => {
       if (usedOldSecret) toast.warning("Você abriu com uma frase antiga. A mais nova também abre.");
