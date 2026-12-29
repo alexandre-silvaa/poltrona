@@ -82,6 +82,9 @@ create policy "vault_keys_insert_own" on public.vault_keys
 
 -- A versão é sempre a seguinte. Se dois aparelhos criarem o cofre ao mesmo tempo,
 -- só um consegue: o outro recebe erro de repetição e usa o que já existe.
+--
+-- O limite existe porque o aplicativo tenta a frase em todas as versões: sem ele,
+-- quem invadisse o login poderia criar milhares e impedir o dono de abrir.
 create or replace function public.check_vault_key_version()
 returns trigger
 language plpgsql
@@ -94,6 +97,10 @@ begin
     where owner_id = new.owner_id and kind = new.kind
   ) then
     raise exception 'vault key version conflict' using errcode = '23505';
+  end if;
+
+  if new.version > 50 then
+    raise exception 'vault key limit reached' using errcode = '54000';
   end if;
 
   new.created_at := now();

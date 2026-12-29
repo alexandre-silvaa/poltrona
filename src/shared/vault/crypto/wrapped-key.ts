@@ -23,6 +23,7 @@ export type RecoveryWrap = {
 type Derive = (input: Argon2idInput) => Promise<Bytes>;
 
 const SALT_BYTES = 16;
+// Ao mudar estes números, continue aceitando os antigos em `unwrapWithPassphrase`.
 const MEMORY_KIB = 64 * 1024;
 const ITERATIONS = 3;
 
@@ -31,8 +32,6 @@ const placeOf = (kind: "passphrase" | "recovery", ownerId: string): RecordPlace 
   id: kind,
   ownerId,
 });
-
-const within = (value: number, min: number, max: number) => value >= min && value <= max;
 
 async function openWrap(key: CryptoKey, place: RecordPlace, sealed: string): Promise<Bytes> {
   try {
@@ -74,10 +73,10 @@ export async function unwrapWithPassphrase(
   // Vêm do servidor: um valor absurdo travaria o aparelho.
   if (
     v !== 1 ||
-    kdf.name !== "argon2id" ||
+    kdf?.name !== "argon2id" ||
     !/^[A-Za-z0-9_-]{22}$/.test(kdf.salt) ||
-    !within(kdf.memoryKiB, 64 * 1024, 256 * 1024) ||
-    !within(kdf.iterations, 3, 10)
+    kdf.memoryKiB !== MEMORY_KIB ||
+    kdf.iterations !== ITERATIONS
   ) {
     throw new VaultError("vault_unreadable");
   }
@@ -128,7 +127,7 @@ export async function unwrapWithRecoveryCode(
 ): Promise<Bytes> {
   const secret = parseRecoveryCode(code);
   if (!secret) throw new VaultError("vault_wrong_secret");
-  if (wrapped.v !== 1 || wrapped.kdf.name !== "hkdf-sha256") throw new VaultError("vault_unreadable");
+  if (wrapped.v !== 1 || wrapped.kdf?.name !== "hkdf-sha256") throw new VaultError("vault_unreadable");
 
   const key = await recoveryKey(secret, fromBase64Url(wrapped.kdf.salt));
   return openWrap(key, placeOf("recovery", ownerId), wrapped.sealed);

@@ -82,6 +82,11 @@ describe("cópias da chave do cofre", () => {
     ).rejects.toThrow("permission denied");
   });
 
+  it("para em 50 versões, para ninguém entupir o cofre de cópias falsas", async () => {
+    for (let version = 1; version <= 50; version++) await addKey(BIA, "recovery", version);
+    await expect(addKey(BIA, "recovery", 51)).rejects.toMatchObject({ code: "54000" });
+  });
+
   it("recusa tipo desconhecido e conteúdo grande demais", async () => {
     await expect(addKey(BIA, "outro", 1)).rejects.toThrow("check constraint");
     await expect(
