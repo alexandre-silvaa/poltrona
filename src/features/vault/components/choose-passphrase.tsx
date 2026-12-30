@@ -30,6 +30,10 @@ export function ChoosePassphrase({ onChoose }: { onChoose: (passphrase: string) 
             Anote em papel ou em um gerenciador de senhas. É diferente da senha da conta, e você vai
             digitá-la sempre que abrir a Poltrona.
           </p>
+          <p className="text-muted-foreground">
+            Se o navegador oferecer para salvar a frase, recuse: ela pode ficar no lugar da senha da
+            conta.
+          </p>
         </div>
         <Button className="h-11 w-full text-base" onClick={() => setMode("typing-suggestion")}>
           Anotei, continuar

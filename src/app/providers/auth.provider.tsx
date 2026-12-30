@@ -8,7 +8,7 @@ import {
 import type { User, Session } from "@supabase/supabase-js";
 import { DEMO_OWNER_ID } from "@/features/demo/demo.store";
 import { exitDemo, isDemo } from "@/shared/demo/demo-mode";
-import { supabase } from "@/shared/infrastructure/supabase/supabase.client";
+import { forgetSession, supabase } from "@/shared/infrastructure/supabase/supabase.client";
 import { vault } from "@/shared/vault/vault-session";
 import { createAccountGuard } from "./account-guard";
 
@@ -21,6 +21,12 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+/**
+ * Sem internet e com o login vencido, o Supabase insiste por quase meio minuto e
+ * deixa a sessão neste navegador. Passado este tempo, ela é apagada só aqui.
+ */
+const SIGN_OUT_LIMIT_MS = 5_000;
 
 function SupabaseAuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<User | null>(null);
@@ -57,7 +63,14 @@ function SupabaseAuthProvider({ children }: PropsWithChildren) {
   const signOut = async () => {
     // Antes de falar com o servidor: sem internet, o cofre tranca do mesmo jeito.
     vault.lock();
-    await supabase.auth.signOut();
+    const isDone = await Promise.race([
+      supabase.auth.signOut().then(({ error }) => !error),
+      new Promise<boolean>((resolve) => setTimeout(resolve, SIGN_OUT_LIMIT_MS, false)),
+    ]);
+    if (!isDone) {
+      forgetSession();
+      window.location.replace("/login");
+    }
   };
 
   return (

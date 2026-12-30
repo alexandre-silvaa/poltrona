@@ -79,6 +79,7 @@ Page / Component → Hook → Use Case → Repository → Supabase
 - A cópia da chave de cada aparelho precisa de duas metades: a `CryptoKey` não exportável no IndexedDB (`device-store.ts`) e `server_part`. Nunca juntar as duas no mesmo lugar, nem dar leitura de `sealed` ou `server_part` pela tabela.
 - `server_part` só sai por `release_vault_device`. Se houve código por e-mail recente é decidido só em `has_recent_email_code`.
 - O login do código usa `supabaseForEmailCode`, nunca a sessão de uso.
+- `account_email` guarda o e-mail da conta na hora da autorização, tirado do token. A liberação exige que ainda seja o mesmo.
 - Falhar ao autorizar não pode impedir o cofre de abrir.
 
 ### Cópia de segurança
@@ -261,6 +262,9 @@ Não criar pastas vazias antecipadamente. Novas primitivas de UI vão para `src/
 - A página gerada só conecta com o próprio site e com o Supabase do projeto (`build/content-security-policy.ts`). Recurso externo novo exige mudar a política, de propósito e com teste.
 - Migrations criam o banco inteiro e podem ser repetidas. `tests/db/schema.test.ts` compara um banco novo com um que veio do painel.
 - Segurança não depende da UI.
+- `supabase/checks/security.sql` confere o banco publicado e só lê. Tabela nova entra na lista dele; permissão ou função `security definer` nova, também, com teste em `tests/db/security-check.test.ts`.
+- Tabela nova começa com `revoke all` de `anon` e `authenticated` e libera só o que o aplicativo usa.
+- Coluna de texto que não é cifrada tem lista de valores aceitos no banco.
 - Toda tabela nova nasce com RLS e policies por `owner_id`, e com teste de isolamento em `tests/db`. Referência a outra tabela também confere o dono.
 - Confirmar schema, colunas, relações, payload e resposta reais.
 - Storage somente se surgir necessidade.

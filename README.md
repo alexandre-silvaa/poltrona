@@ -76,7 +76,7 @@ Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vist
 - **Aparelho autorizado com o e-mail aberto abre o cofre.** Quem pegar os dois, com a conta conectada, consegue criar outra frase. Por isso a autorização pode ser recusada em computador de uso comum e desfeita na página Cofre.
 - **Sem a frase, sem aparelho autorizado e sem o código, não há recuperação.** Nem para quem administra, nem com a cópia de segurança.
 
-A cifra ainda não passou por auditoria externa. Até a versão 1.0.0, use só dados inventados.
+A revisão de segurança foi feita dentro do projeto, sem auditoria externa. Siga [Antes de usar com pacientes de verdade](#antes-de-usar-com-pacientes-de-verdade).
 
 ### Esqueci a frase
 
@@ -85,6 +85,7 @@ Ao abrir o cofre com a frase, a pessoa pode autorizar o aparelho. Nele, quem esq
 - A cópia da chave desse aparelho só abre com **duas metades**: um segredo que o navegador não deixa exportar e uma parte que fica no servidor.
 - A tabela não mostra a parte do servidor nem para o dono. Só uma função do banco a entrega, e só a um login feito com código por e-mail nos últimos 10 minutos.
 - O código abre um login à parte, só na memória, encerrado em seguida. A sessão de uso não ganha essa permissão.
+- A autorização vale para o e-mail que a conta tinha na hora. Trocar o e-mail da conta desfaz a de todos os aparelhos, para que ninguém receba o código em outro endereço.
 - Em **Cofre → Aparelhos autorizados** dá para remover um celular perdido: sem a parte do servidor, o que sobrou nele não abre nada. Trocar a senha da conta o desconecta.
 - Limpar os dados do navegador desfaz a autorização. O Safari pode fazer isso sozinho depois de 7 dias sem uso.
 
@@ -128,6 +129,7 @@ src/
 └── shared/      componentes, hooks e infraestrutura sem regra de negócio
 supabase/
 ├── migrations/  tabelas, regras de acesso e funções do banco
+├── checks/      conferência de segurança do banco publicado
 └── templates/   e-mails
 tests/
 ├── build/       política de conteúdo da página
@@ -147,7 +149,7 @@ cp .env.example .env   # preencha com os dados do seu projeto
 npm run dev
 ```
 
-**Banco:** aplique os arquivos de `supabase/migrations`, em ordem, pelo SQL Editor ou com `npx supabase db push`. Eles criam tudo do zero e podem ser repetidos.
+**Banco:** aplique os arquivos de `supabase/migrations`, em ordem, pelo SQL Editor ou com `npx supabase db push`. Eles criam tudo do zero e podem ser repetidos. Depois, rode `supabase/checks/security.sql`.
 
 **E-mail:** para "Esqueci minha senha" funcionar, configure um SMTP em Authentication e cole `supabase/templates/recovery.html` no modelo de redefinição de senha. Para "Esqueci a frase", cole também `supabase/templates/magic_link.html` no modelo de link mágico: sem ele, o e-mail chega sem o código. O envio embutido do Supabase só atende a equipe do projeto.
 
@@ -160,8 +162,29 @@ npm run dev
 | `npm run lint` | ESLint |
 | `npm run build` | typecheck e build |
 
-## O que vem depois
+## Antes de usar com pacientes de verdade
 
-A `1.0.0`: revisão final de segurança e liberação para dados reais.
+O código protege a parte dele. O resto depende de como o projeto e as contas estão configurados.
+
+1. **Confira o banco.** Rode `supabase/checks/security.sql` no SQL Editor. Ele só lê e aponta tabela sem proteção, regra antiga, permissão sobrando ou migration que faltou. O esperado é uma linha: "Tudo certo.".
+2. **Crie a conta, o cofre e guarde o código de recuperação** fora do computador.
+3. **Ajuste o login**, em Authentication, no painel do Supabase:
+
+   | Opção | Valor | Por quê |
+   | --- | --- | --- |
+   | Allow new users to sign up | desligada, depois de criar as contas | um estranho não vê nada, mas poderia encher o banco gratuito e parar o sistema |
+   | Confirm email e Secure email change | ligadas | ninguém troca o e-mail da conta sem confirmar no atual |
+   | Secure password change | ligada | trocar a senha exige um login recente |
+   | Senha mínima | 8, com maiúscula, minúscula, número e símbolo | a regra da tela sozinha não vale para quem chama a API direto |
+   | Tamanho do código por e-mail | 8 | cem vezes mais difícil de adivinhar do que com 6 |
+   | Outras formas de entrar (telefone, anônimo, redes sociais) | desligadas | não são usadas |
+
+4. **Ligue a verificação em duas etapas** no GitHub, na Vercel, no Supabase e no e-mail da conta. Quem entra no GitHub ou na Vercel consegue trocar o site, e o cofre depende dele.
+5. **Teste "Esqueci a frase" e a cópia de segurança** antes do primeiro paciente: baixe uma cópia e use "Abrir uma cópia" para conferir.
+
+## O que fica para depois
+
+- Pacientes e contas não são apagados pela tela, só inativados. Quem precisar excluir de vez pede a quem administra o banco.
+- Auditoria externa da cifra.
 
 O desenho completo está em [docs/superpowers/specs](docs/superpowers/specs/2026-12-28-poltrona-design.md).
