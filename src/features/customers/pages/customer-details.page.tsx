@@ -8,7 +8,12 @@ import { Card, CardContent } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { config } from "@/shared/config/config";
 import { cn } from "@/shared/lib/utils";
+import { ageOn, isMinorOn } from "@/shared/utils/age";
+import { countOf } from "@/shared/utils/count-of";
+import { formatFullDay } from "@/shared/utils/date";
+import { formatDocument } from "@/shared/utils/document";
 import { CustomerPaymentsCard } from "@/features/payments/components/customer-payments-card";
+import { todayISODate } from "@/features/payments/constants/payment.labels";
 import { CustomerScheduleTab } from "@/features/schedule/components/customer-schedule-tab";
 import { PatientAiChat } from "@/features/session-reports/components/patient-ai-chat";
 import { SessionReportsCard } from "@/features/session-reports/components/session-reports-card";
@@ -178,6 +183,8 @@ function RegistrationTab({ customer, onEdit }: TabProps) {
 
   return (
     <Card className="gap-0 py-0">
+      <PersonalData customer={customer} />
+
       <Section title="Contato">
         <dl className="grid gap-4 sm:grid-cols-2">
           <InfoItem label="E-mail">
@@ -236,6 +243,34 @@ function RegistrationTab({ customer, onEdit }: TabProps) {
         </Button>
       </div>
     </Card>
+  );
+}
+
+function PersonalData({ customer: { birthDate, cpf, guardian } }: { customer: CustomerWithBillingPlan }) {
+  const today = todayISODate();
+  const showsGuardian = !!guardian || (!!birthDate && isMinorOn(birthDate, today));
+
+  return (
+    <Section title="Dados pessoais">
+      <dl className="grid gap-4 sm:grid-cols-2">
+        <InfoItem label="Nascimento">
+          {birthDate ? (
+            `${formatFullDay(parseISO(birthDate))} (${countOf(ageOn(birthDate, today), "ano", "anos")})`
+          ) : (
+            <NotInformed />
+          )}
+        </InfoItem>
+        <InfoItem label="CPF">{cpf ? formatDocument(cpf) : <NotInformed />}</InfoItem>
+        {showsGuardian && (
+          <>
+            <InfoItem label="Responsável">{guardian?.name ?? <NotInformed />}</InfoItem>
+            <InfoItem label="CPF do responsável">
+              {guardian?.cpf ? formatDocument(guardian.cpf) : <NotInformed />}
+            </InfoItem>
+          </>
+        )}
+      </dl>
+    </Section>
   );
 }
 

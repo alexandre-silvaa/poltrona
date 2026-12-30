@@ -1,4 +1,4 @@
-import type { CustomerContent } from "@/features/customers/types/customer.types";
+import type { StoredCustomerContent } from "@/features/customers/types/customer.types";
 import type { PaymentContent } from "@/features/payments/types/payment.types";
 import type { Tables } from "@/shared/@types/database.types";
 
@@ -49,7 +49,7 @@ export const APPOINTMENT_COLUMNS = [
 
 export type BackupCustomer = Pick<Tables<"customers">, (typeof CUSTOMER_COLUMNS)[number]> & {
   /** Nulo se o registro não abriu na hora da cópia. */
-  content: CustomerContent | null;
+  content: StoredCustomerContent | null;
 };
 export type BackupPlan = Pick<Tables<"billing_plans">, (typeof PLAN_COLUMNS)[number]>;
 export type BackupPayment = Pick<Tables<"payments">, (typeof PAYMENT_COLUMNS)[number]> & {

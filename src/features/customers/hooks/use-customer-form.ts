@@ -9,6 +9,7 @@ import {
   AmountMode,
   BillingPlanType,
 } from "@/shared/types/domain.enums";
+import { formatDocument, normalizeDocument } from "@/shared/utils/document";
 import { customerRepository } from "../repository/customer.repository";
 import {
   customerFormSchema,
@@ -50,6 +51,10 @@ function toFormValues(customer?: CustomerWithBillingPlan): CustomerFormData {
 
   return {
     name: customer?.name ?? "",
+    birthDate: customer?.birthDate ?? "",
+    cpf: formatDocument(customer?.cpf ?? ""),
+    guardianName: customer?.guardian?.name ?? "",
+    guardianCpf: formatDocument(customer?.guardian?.cpf ?? ""),
     email: customer?.email ?? "",
     phone: customer?.phone ?? "",
     notes: customer?.notes ?? "",
@@ -79,6 +84,11 @@ export function useCustomerForm({
       const isSingle = data.billingType === BillingPlanType.SINGLE;
       const payload: SaveCustomerDTO = {
         name: data.name,
+        birthDate: data.birthDate || null,
+        cpf: normalizeDocument(data.cpf) || null,
+        guardian: data.guardianName
+          ? { name: data.guardianName, cpf: normalizeDocument(data.guardianCpf) || null }
+          : null,
         email: data.email || null,
         phone: data.phone || null,
         notes: data.notes || null,

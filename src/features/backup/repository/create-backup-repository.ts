@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { CustomerContent } from "@/features/customers/types/customer.types";
+import type { StoredCustomerContent } from "@/features/customers/types/customer.types";
 import type { PaymentContent } from "@/features/payments/types/payment.types";
 import type { Database, Json } from "@/shared/@types/database.types";
 import { fetchAll } from "@/shared/infrastructure/supabase/fetch-all";
@@ -13,7 +13,7 @@ import {
 } from "../lib/backup-content";
 import { BackupError } from "../lib/backup-error";
 
-const LOST_CUSTOMER: CustomerContent = {
+const LOST_CUSTOMER: StoredCustomerContent = {
   name: "Registro que não abriu",
   email: null,
   phone: null,
@@ -33,7 +33,7 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
     return Promise.all(
       rows.map(async ({ sealed, ...row }) => ({
         ...row,
-        content: await vault.tryUnseal<CustomerContent>("customers", row.id, sealed),
+        content: await vault.tryUnseal<StoredCustomerContent>("customers", row.id, sealed),
       })),
     );
   }
