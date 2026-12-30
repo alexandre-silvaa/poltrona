@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { LoginPage } from "@/features/auth/login/pages/login.page";
 import { ForgotPasswordPage } from "@/features/auth/password-reset/pages/forgot-password.page";
@@ -9,12 +10,15 @@ import { DemoPage } from "@/features/demo/pages/demo.page";
 import { PaymentsPage } from "@/features/payments/pages/payments.page";
 import { ProfilePage } from "@/features/profile/pages/profile.page";
 import { SchedulePage } from "@/features/schedule/pages/schedule.page";
+import { NotePageSkeleton } from "@/features/session-notes/components/note-page-skeleton";
 import { VaultGate } from "@/features/vault/components/vault-gate";
 import { VaultSettingsPage } from "@/features/vault/pages/vault-settings.page";
 import { DashboardLayout } from "@/shared/layouts/dashboard.layout";
 import { ProtectedRoute } from "./protected-route";
 import { PublicRoute } from "./public-route";
 import { RouteErrorBoundary } from "./error-boundary";
+
+const SessionNotePage = lazy(() => import("@/features/session-notes/pages/session-note.page"));
 
 const router = createBrowserRouter([
   // Aberta a todos, com ou sem login
@@ -74,6 +78,14 @@ const router = createBrowserRouter([
               {
                 path: "/customers/:id",
                 element: <CustomerDetailsPage />,
+              },
+              {
+                path: "/customers/:id/sessions/:sessionId",
+                element: (
+                  <Suspense fallback={<NotePageSkeleton />}>
+                    <SessionNotePage />
+                  </Suspense>
+                ),
               },
               {
                 path: "/payments",

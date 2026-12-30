@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/instrument-sans";
 @import "@fontsource-variable/literata";
+@import "@fontsource-variable/literata/wght-italic.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -341,6 +342,50 @@
 
   ::-webkit-scrollbar-corner {
     background: transparent;
+  }
+}
+
+/* Texto da evolução: o mesmo desenho no editor e na leitura. */
+@layer components {
+  .note-text {
+    max-width: calc(70ch + 3rem);
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+
+  .note-text :is(p, h2, h4, ul, ol, blockquote) + * {
+    margin-top: 0.75em;
+  }
+
+  .note-text li + li {
+    margin-top: 0.25em;
+  }
+
+  .note-text p {
+    min-height: 1lh;
+    white-space: pre-wrap;
+  }
+
+  .note-text :is(h2, h4) {
+    font-size: 1.2em;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .note-text :is(ul, ol) {
+    padding-left: 1.5em;
+    list-style: disc;
+  }
+
+  .note-text ol {
+    list-style: decimal;
+  }
+
+  .note-text blockquote {
+    border-left: 3px solid var(--chart-2);
+    padding-left: 1em;
   }
 }
 

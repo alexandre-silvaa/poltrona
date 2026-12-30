@@ -14,6 +14,7 @@ import { PaymentMonthPanel } from "@/features/payments/components/payment-month-
 import { PaymentsList } from "@/features/payments/components/payments-list";
 import { useOpenPayments } from "@/features/payments/hooks/use-open-payments";
 import { TodaySessionsCard } from "@/features/schedule/components/today-sessions-card";
+import { NotesToWriteCard } from "@/features/session-notes/components/notes-to-write-card";
 
 const LIST_LIMIT = 5;
 
@@ -40,6 +41,8 @@ export function DashboardPage() {
       {!isDemo && <BackupReminder />}
 
       <TodaySessionsCard />
+
+      <NotesToWriteCard />
 
       <PaymentMonthPanel
         reference={reference}

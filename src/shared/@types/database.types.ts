@@ -163,54 +163,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      patient_ai_messages: {
-        Row: {
-          content: string;
-          created_at: string;
-          customer_id: string;
-          id: string;
-          kind: string;
-          owner_id: string;
-          report_id: string | null;
-          role: string;
-        };
-        Insert: {
-          content: string;
-          created_at?: string;
-          customer_id: string;
-          id?: string;
-          kind?: string;
-          owner_id?: string;
-          report_id?: string | null;
-          role: string;
-        };
-        Update: {
-          content?: string;
-          created_at?: string;
-          customer_id?: string;
-          id?: string;
-          kind?: string;
-          owner_id?: string;
-          report_id?: string | null;
-          role?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "patient_ai_messages_customer_id_fkey";
-            columns: ["customer_id"];
-            isOneToOne: false;
-            referencedRelation: "customers";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "patient_ai_messages_report_id_fkey";
-            columns: ["report_id"];
-            isOneToOne: false;
-            referencedRelation: "session_reports";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       payments: {
         Row: {
           amount: number;
@@ -313,64 +265,72 @@ export type Database = {
         };
         Relationships: [];
       };
-      session_reports: {
+      session_note_versions: {
         Row: {
-          audio_path: string | null;
-          created_at: string;
-          customer_id: string;
-          emotional_state: string;
-          id: string;
-          interventions: string[];
-          main_topics: string[];
-          next_steps: string[];
+          appointment_id: string;
           owner_id: string;
-          risk_flags: string[];
-          session_date: string;
-          status: string;
-          summary: string;
-          transcript: string | null;
-          updated_at: string;
+          saved_at: string;
+          sealed: string;
+          version: number;
         };
         Insert: {
-          audio_path?: string | null;
-          created_at?: string;
-          customer_id: string;
-          emotional_state?: string;
-          id?: string;
-          interventions?: string[];
-          main_topics?: string[];
-          next_steps?: string[];
+          appointment_id: string;
           owner_id?: string;
-          risk_flags?: string[];
-          session_date?: string;
-          status?: string;
-          summary?: string;
-          transcript?: string | null;
-          updated_at?: string;
+          saved_at: string;
+          sealed: string;
+          version: number;
         };
         Update: {
-          audio_path?: string | null;
-          created_at?: string;
-          customer_id?: string;
-          emotional_state?: string;
-          id?: string;
-          interventions?: string[];
-          main_topics?: string[];
-          next_steps?: string[];
+          appointment_id?: string;
           owner_id?: string;
-          risk_flags?: string[];
-          session_date?: string;
-          status?: string;
-          summary?: string;
-          transcript?: string | null;
-          updated_at?: string;
+          saved_at?: string;
+          sealed?: string;
+          version?: number;
         };
         Relationships: [
           {
-            foreignKeyName: "session_reports_customer_id_fkey";
-            columns: ["customer_id"];
+            foreignKeyName: "session_note_versions_appointment_id_fkey";
+            columns: ["appointment_id"];
             isOneToOne: false;
-            referencedRelation: "customers";
+            referencedRelation: "session_notes";
+            referencedColumns: ["appointment_id"];
+          },
+        ];
+      };
+      session_notes: {
+        Row: {
+          appointment_id: string;
+          created_at: string;
+          finished_at: string | null;
+          owner_id: string;
+          saved_at: string;
+          sealed: string;
+          version: number;
+        };
+        Insert: {
+          appointment_id: string;
+          created_at?: string;
+          finished_at?: string | null;
+          owner_id?: string;
+          saved_at?: string;
+          sealed: string;
+          version?: number;
+        };
+        Update: {
+          appointment_id?: string;
+          created_at?: string;
+          finished_at?: string | null;
+          owner_id?: string;
+          saved_at?: string;
+          sealed?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "session_notes_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: true;
+            referencedRelation: "appointments";
             referencedColumns: ["id"];
           },
         ];
@@ -475,6 +435,8 @@ export type Database = {
           p_slots?: Json;
           p_appointments?: Json;
           p_profile_sealed?: string | null;
+          p_notes?: Json;
+          p_note_versions?: Json;
         };
         Returns: number;
       };

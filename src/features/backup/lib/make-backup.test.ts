@@ -21,6 +21,8 @@ const content: BackupContent = {
   slots: [],
   appointments: [],
   profile: null,
+  notes: [],
+  noteVersions: [],
 };
 
 let vault: ReturnType<typeof createVaultSession>;

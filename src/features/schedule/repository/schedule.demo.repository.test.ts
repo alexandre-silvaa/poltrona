@@ -36,8 +36,8 @@ describe("agenda da demonstração", () => {
   it("marcar a mesma sessão duas vezes, com a tela desatualizada, deixa uma linha", async () => {
     await tuesdays();
     const [session] = await repository.listBetween(...WEEK);
-    await repository.saveSession(session!, { status: "DONE" });
-    await repository.saveSession(session!, { status: "MISSED" });
+    const id = await repository.saveSession(session!, { status: "DONE" });
+    expect(await repository.saveSession(session!, { status: "MISSED" })).toBe(id);
     expect(await week()).toEqual(["Marina Lopes 2026-12-29 14:00 MISSED"]);
     expect(store.appointments).toHaveLength(1);
   });

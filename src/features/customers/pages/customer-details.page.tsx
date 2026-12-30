@@ -6,7 +6,6 @@ import { ArrowLeft, RotateCw, UserX } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { config } from "@/shared/config/config";
 import { cn } from "@/shared/lib/utils";
 import { ageOn, isMinorOn } from "@/shared/utils/age";
 import { countOf } from "@/shared/utils/count-of";
@@ -15,8 +14,7 @@ import { formatDocument } from "@/shared/utils/document";
 import { CustomerPaymentsCard } from "@/features/payments/components/customer-payments-card";
 import { todayISODate } from "@/features/payments/constants/payment.labels";
 import { CustomerScheduleTab } from "@/features/schedule/components/customer-schedule-tab";
-import { PatientAiChat } from "@/features/session-reports/components/patient-ai-chat";
-import { SessionReportsCard } from "@/features/session-reports/components/session-reports-card";
+import { CustomerNotesTab } from "@/features/session-notes/components/customer-notes-tab";
 import { CustomerAvatar } from "../components/customer-avatar";
 import { CustomerFormDialog } from "../components/customer-form-dialog";
 import { CustomerStatusBadge } from "../components/customer-status-badge";
@@ -111,7 +109,7 @@ function CustomerDetails({ customer }: { customer: CustomerWithBillingPlan }) {
         </p>
       )}
 
-      <nav aria-label="Partes do paciente" className="flex gap-6 border-b border-border">
+      <nav aria-label="Partes do paciente" className="flex justify-between gap-x-2 border-b border-border sm:justify-start sm:gap-x-6">
         {CUSTOMER_TABS.map(({ value, label }) => {
           const isActive = value === activeTab;
           return (
@@ -135,6 +133,9 @@ function CustomerDetails({ customer }: { customer: CustomerWithBillingPlan }) {
       {activeTab === "pagamentos" && <PaymentsTab customer={customer} onEdit={openEdit} />}
       {activeTab === "sessoes" && (
         <CustomerScheduleTab customerId={customer.id} canCreate={customer.is_active} />
+      )}
+      {activeTab === "evolucoes" && (
+        <CustomerNotesTab customerId={customer.id} canCreate={customer.is_active} />
       )}
       {activeTab === "cadastro" && <RegistrationTab customer={customer} onEdit={openEdit} />}
 
@@ -166,13 +167,6 @@ function PaymentsTab({ customer, onEdit }: TabProps) {
         canCreate={customer.is_active}
         billingPlanId={plan && plan.type !== "SINGLE" ? plan.id : null}
       />
-
-      {config.features.aiReports && (
-        <>
-          <PatientAiChat customerId={customer.id} />
-          <SessionReportsCard customerId={customer.id} />
-        </>
-      )}
     </div>
   );
 }

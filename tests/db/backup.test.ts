@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   APPOINTMENT_COLUMNS,
   CUSTOMER_COLUMNS,
+  NOTE_COLUMNS,
+  NOTE_VERSION_COLUMNS,
   PAYMENT_COLUMNS,
   PLAN_COLUMNS,
   SLOT_COLUMNS,
@@ -76,6 +78,23 @@ const appointment = (change: Row = {}): Row => ({
   ...change,
 });
 
+const note = (change: Row = {}): Row => ({
+  appointment_id: id(6),
+  sealed: SEALED,
+  version: 3,
+  finished_at: "2026-01-21T11:00:00Z",
+  saved_at: "2026-01-22T09:00:00Z",
+  created_at: "2026-01-21T10:00:00Z",
+  ...change,
+});
+const noteVersion = (change: Row = {}): Row => ({
+  appointment_id: id(6),
+  version: 2,
+  sealed: SEALED.replaceAll("B", "C"),
+  saved_at: "2026-01-21T11:00:00Z",
+  ...change,
+});
+
 const restore = (
   user: string,
   customers = [customer()],
@@ -84,13 +103,23 @@ const restore = (
   slots = [slot()],
   appointments = [appointment()],
   profile: string | null = null,
+  notes = [note()],
+  noteVersions = [noteVersion()],
 ) =>
   queryAs<{ restored: number }>(
     db,
     user,
-    "select public.restore_backup($1, $2, $3, $4, $5, $6) as restored",
-    [...[customers, plans, payments, slots, appointments].map((rows) => JSON.stringify(rows)), profile],
+    "select public.restore_backup($1, $2, $3, $4, $5, $6, $7, $8) as restored",
+    [
+      ...[customers, plans, payments, slots, appointments].map((rows) => JSON.stringify(rows)),
+      profile,
+      JSON.stringify(notes),
+      JSON.stringify(noteVersions),
+    ],
   );
+
+/** Do paciente ao perfil, como estão. */
+const KEEP = [undefined, undefined, undefined, undefined, undefined, undefined] as const;
 
 const count = async (user: string, table: string) =>
   (await queryAs<{ n: number }>(db, user, `select count(*)::int as n from public.${table}`))[0]!.n;
@@ -99,8 +128,8 @@ describe("restaurar uma cópia", () => {
   it("devolve tudo como estava", async () => {
     expect(await restore(ANA)).toEqual([{ restored: 1 }]);
 
-    const same = (table: string, row: Row) =>
-      queryAs<Row>(db, ANA, `select * from public.${table} where id = $1`, [row.id]).then(([saved]) => {
+    const same = (table: string, row: Row, key = "id") =>
+      queryAs<Row>(db, ANA, `select * from public.${table} where ${key} = $1`, [row[key]]).then(([saved]) => {
         const text = (value: unknown) => (value instanceof Date ? value.toISOString() : value);
         for (const [key, value] of Object.entries(row)) {
           const actual = text(saved![key]);
@@ -116,6 +145,8 @@ describe("restaurar uma cópia", () => {
     await same("payments", payment());
     await same("weekly_slots", slot());
     await same("appointments", appointment());
+    await same("session_notes", note(), "appointment_id");
+    await same("session_note_versions", noteVersion(), "appointment_id");
   });
 
   it("o site e as cópias da versão anterior, sem agenda, continuam funcionando", async () => {
@@ -125,6 +156,14 @@ describe("restaurar uma cópia", () => {
     expect(await queryAs(db, ANA, sql, params)).toEqual([{ restored: 1 }]);
     expect(await count(ANA, "payments")).toBe(1);
     expect(await count(ANA, "weekly_slots")).toBe(0);
+  });
+
+  it("o site da 0.7.0, sem evoluções, continua funcionando", async () => {
+    const sql = `select public.restore_backup(p_customers => $1, p_plans => $2, p_payments => $3,
+      p_slots => $4, p_appointments => $5, p_profile_sealed => $6) as restored`;
+    const params = [[customer()], [plan()], [payment()], [slot()], [appointment()]].map((rows) => JSON.stringify(rows));
+    expect(await queryAs(db, ANA, sql, [...params, SEALED])).toEqual([{ restored: 1 }]);
+    expect(await count(ANA, "session_notes")).toBe(0);
   });
 
   it("traz o perfil, mas não troca o que a conta já tem", async () => {
@@ -173,10 +212,13 @@ describe("restaurar uma cópia", () => {
     ["sessão sem paciente", [ANA, undefined, undefined, undefined, undefined, [appointment({ customer_id: id(9) })]]],
     ["situação de sessão inventada", [ANA, undefined, undefined, undefined, undefined, [appointment({ status: "X" })]]],
     ["perfil em texto aberto", [ANA, undefined, undefined, undefined, undefined, undefined, "Clara Exemplo"]],
+    ["evolução em texto aberto", [ANA, ...KEEP, [note({ sealed: "Paciente relatou" })]]],
+    ["evolução sem sessão", [ANA, ...KEEP, [note({ appointment_id: id(9) })]]],
+    ["versão anterior sem evolução", [ANA, ...KEEP, []]],
   ])("com %s, desfaz tudo", async (_, args) => {
     await expect(restore(...args)).rejects.toBeDefined();
     const tables = ["customers", "billing_plans", "payments", "weekly_slots", "appointments"];
-    for (const table of [...tables, "professional_profiles"]) {
+    for (const table of [...tables, "professional_profiles", "session_notes", "session_note_versions"]) {
       expect(await count(ANA, table)).toBe(0);
     }
   });
@@ -198,6 +240,17 @@ describe("restaurar uma cópia", () => {
     await expect(
       restore(ANA, undefined, undefined, undefined, [slot({ customer_id: other.customerId })]),
     ).rejects.toThrow("row-level security");
+
+    const [theirs] = await queryAs<{ id: string }>(
+      db,
+      BIA,
+      `insert into public.appointments (customer_id, session_date, start_time)
+       values ($1, '2026-01-21', '09:00') returning id`,
+      [other.customerId],
+    );
+    await expect(restore(ANA, ...KEEP, [note({ appointment_id: theirs!.id })], [])).rejects.toThrow(
+      "row-level security",
+    );
   });
 
   it("não atende quem não entrou", async () => {
@@ -254,6 +307,8 @@ describe("nada fica de fora da cópia", () => {
     ["weekly_slots", SLOT_COLUMNS],
     ["appointments", APPOINTMENT_COLUMNS],
     ["professional_profiles", []],
+    ["session_notes", NOTE_COLUMNS],
+    ["session_note_versions", NOTE_VERSION_COLUMNS],
   ])("toda coluna de %s vai na cópia", async (table, copied) => {
     // O dono é a conta que restaura, a cifra é refeita e a data de alteração é do banco.
     const rebuilt = ["owner_id", "updated_at", "sealed"];
@@ -269,15 +324,13 @@ describe("nada fica de fora da cópia", () => {
       "weekly_slots",
       "appointments",
       "professional_profiles",
+      "session_notes",
+      "session_note_versions",
     ];
     const leftOut = [
       "backup_status", // só a data do último arquivo
       "profiles", // nome de quem usa, refeito no cadastro
       "vault_keys", // vai no arquivo, já embrulhada
-      // Assistente de IA, desligado: nunca recebeu dados.
-      "session_reports",
-      "session_report_jobs",
-      "session_report_chunks",
     ];
     const { rows } = await db.query<{ tablename: string }>(
       "select tablename from pg_tables where schemaname = 'public'",

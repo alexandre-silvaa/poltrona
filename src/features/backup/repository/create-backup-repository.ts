@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { StoredCustomerContent } from "@/features/customers/types/customer.types";
 import type { PaymentContent } from "@/features/payments/types/payment.types";
 import type { ProfessionalProfile, StoredProfile } from "@/features/profile/types/profile.types";
+import type { NoteContent } from "@/features/session-notes/types/session-note.types";
 import type { Database, Json } from "@/shared/@types/database.types";
 import { fetchAll } from "@/shared/infrastructure/supabase/fetch-all";
 import type { VaultSession } from "@/shared/vault/vault-session";
@@ -10,6 +11,8 @@ import {
   withNewIds,
   type BackupContent,
   type BackupCustomer,
+  type BackupNote,
+  type BackupNoteVersion,
   type BackupPayment,
 } from "../lib/backup-content";
 import { BackupError } from "../lib/backup-error";
@@ -19,6 +22,13 @@ const LOST_CUSTOMER: StoredCustomerContent = {
   email: null,
   phone: null,
   notes: null,
+};
+
+const LOST_NOTE: NoteContent = {
+  doc: {
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text: "Registro que não abriu" }] }],
+  },
 };
 
 /** Lê a conta inteira já aberta e grava de volta tudo cifrado com a chave da conta atual. */
@@ -106,17 +116,58 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
     );
   }
 
+  /** As versões guardam o texto como estava: a cifra delas também é a da evolução. */
+  const openNotes = <T extends { appointment_id: string; sealed: string }>(rows: T[]) =>
+    Promise.all(
+      rows.map(async ({ sealed, ...row }) => ({
+        ...row,
+        content: await vault.tryUnseal<NoteContent>("session_notes", row.appointment_id, sealed),
+      })),
+    );
+  const sealNotes = <T extends { appointment_id: string; content: NoteContent | null }>(rows: T[]) =>
+    Promise.all(
+      rows.map(async ({ content, ...row }) => ({
+        ...row,
+        sealed: await vault.seal("session_notes", row.appointment_id, content ?? LOST_NOTE),
+      })),
+    );
+
+  const readNotes = async (): Promise<BackupNote[]> =>
+    openNotes(
+      await fetchAll((from, to) =>
+        client
+          .from("session_notes")
+          .select("appointment_id, version, finished_at, saved_at, created_at, sealed", { count: "exact" })
+          .order("appointment_id")
+          .range(from, to),
+      ),
+    );
+
+  const readNoteVersions = async (): Promise<BackupNoteVersion[]> =>
+    openNotes(
+      await fetchAll((from, to) =>
+        client
+          .from("session_note_versions")
+          .select("appointment_id, version, saved_at, sealed", { count: "exact" })
+          .order("appointment_id")
+          .order("version")
+          .range(from, to),
+      ),
+    );
+
   return {
     async readAll(): Promise<BackupContent> {
-      const [customers, plans, payments, slots, appointments, profile] = await Promise.all([
+      const [customers, plans, payments, slots, appointments, profile, notes, noteVersions] = await Promise.all([
         readCustomers(),
         readPlans(),
         readPayments(),
         readSlots(),
         readAppointments(),
         readProfile(),
+        readNotes(),
+        readNoteVersions(),
       ]);
-      const content = { customers, plans, payments, slots, appointments, profile };
+      const content = { customers, plans, payments, slots, appointments, profile, notes, noteVersions };
       if (!isConsistent(content)) throw new BackupError("backup_changed_while_reading");
       return content;
     },
@@ -124,7 +175,8 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
     /** Só funciona em conta sem pacientes. Devolve quantos pacientes voltaram. */
     async restore(content: BackupContent): Promise<number> {
       if (!isConsistent(content)) throw new BackupError("backup_damaged");
-      const { customers, plans, payments, slots, appointments, profile } = withNewIds(content);
+      const { customers, plans, payments, slots, appointments, profile, notes, noteVersions } =
+        withNewIds(content);
 
       const sealedCustomers = await Promise.all(
         customers.map(async ({ content: opened, ...row }) => ({
@@ -149,6 +201,8 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
           profile?.content
           ? await vault.seal("professional_profiles", vault.ownerId(), profile.content)
           : null,
+        p_notes: (await sealNotes(notes)) satisfies Json,
+        p_note_versions: (await sealNotes(noteVersions)) satisfies Json,
       });
       if (error) throw error;
       return data;
