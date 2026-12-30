@@ -246,6 +246,11 @@ otp_expiry = 3600
 subject = "Código para trocar sua senha da Poltrona"
 content_path = "./supabase/templates/recovery.html"
 
+# Aberto pelo código, e não por link: é o e-mail de quem esqueceu a frase do cofre.
+[auth.email.template.magic_link]
+subject = "Código para abrir o cofre da Poltrona"
+content_path = "./supabase/templates/magic_link.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

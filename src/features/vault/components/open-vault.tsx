@@ -4,20 +4,29 @@ import { AuthShell } from "@/features/auth/components/auth-shell";
 import { Button } from "@/shared/components/ui/button";
 import { useOpenVault } from "../hooks/use-open-vault";
 import { useRecoverVault } from "../hooks/use-recover-vault";
+import { RecoverWithDevice } from "./recover-with-device";
 import { SecretField } from "./secret-field";
 import { SignOutButton } from "./sign-out-button";
 
+type Way = "passphrase" | "device" | "code";
+
 export function OpenVault() {
-  const [isRecovering, setIsRecovering] = useState(false);
-  return isRecovering ? (
-    <RecoverWithCode onBack={() => setIsRecovering(false)} />
-  ) : (
-    <OpenWithPassphrase onForgot={() => setIsRecovering(true)} />
-  );
+  const [way, setWay] = useState<Way>("passphrase");
+  const onBack = () => setWay("passphrase");
+
+  if (way === "device") {
+    return <RecoverWithDevice onBack={onBack} onUseCode={() => setWay("code")} />;
+  }
+  if (way === "code") return <RecoverWithCode onBack={onBack} />;
+  return <OpenWithPassphrase onForgot={(isAuthorized) => setWay(isAuthorized ? "device" : "code")} />;
 }
 
-function OpenWithPassphrase({ onForgot }: { onForgot: () => void }) {
-  const { form, isPending, onSubmit } = useOpenVault();
+interface OpenWithPassphraseProps {
+  onForgot: (isDeviceAuthorized: boolean) => void;
+}
+
+function OpenWithPassphrase({ onForgot }: OpenWithPassphraseProps) {
+  const { form, canAuthorize, isDeviceAuthorized, isPending, onSubmit } = useOpenVault();
 
   return (
     <AuthShell
@@ -34,6 +43,23 @@ function OpenWithPassphrase({ onForgot }: { onForgot: () => void }) {
           error={form.formState.errors.passphrase?.message}
           {...form.register("passphrase")}
         />
+        {canAuthorize && (
+          <label className="flex items-start gap-3 text-base">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-primary"
+              disabled={isPending}
+              {...form.register("authorizeDevice")}
+            />
+            <span>
+              Autorizar este aparelho
+              <span className="mt-0.5 block text-sm text-muted-foreground">
+                Se esquecer a frase, você cria outra aqui com um código por e-mail. Desmarque em
+                computador que outras pessoas usam.
+              </span>
+            </span>
+          </label>
+        )}
         <Button type="submit" className="h-11 w-full text-base" loading={isPending}>
           {isPending ? "Abrindo…" : "Abrir"}
         </Button>
@@ -42,7 +68,7 @@ function OpenWithPassphrase({ onForgot }: { onForgot: () => void }) {
           variant="outline"
           className="h-11 w-full bg-card"
           disabled={isPending}
-          onClick={onForgot}
+          onClick={() => onForgot(isDeviceAuthorized)}
         >
           Esqueci a frase
         </Button>

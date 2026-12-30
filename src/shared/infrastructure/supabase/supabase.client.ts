@@ -11,3 +11,20 @@ export const supabase = createClient<Database>(
     ? { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
     : undefined,
 );
+
+/**
+ * Login feito com o código por e-mail do cofre, separado da sessão de uso e só na
+ * memória. Quem o usa sai em seguida.
+ */
+export const supabaseForEmailCode = createClient<Database>(
+  config.supabaseUrl,
+  config.supabasePublishableKey,
+  {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      storageKey: "poltrona-email-code",
+    },
+  },
+);

@@ -335,6 +335,26 @@ export type Database = {
           },
         ];
       };
+      vault_devices: {
+        // `sealed` e `server_part` existem, mas ninguém as lê pela tabela.
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          owner_id: string;
+        };
+        Insert: {
+          id: string;
+          name: string;
+          sealed: string;
+          server_part: string;
+        };
+        // A tabela não aceita alteração.
+        Update: {
+          [_ in never]: never;
+        };
+        Relationships: [];
+      };
       vault_keys: {
         Row: {
           created_at: string;
@@ -426,6 +446,10 @@ export type Database = {
           overdue_total: number;
           overdue_count: number;
         }[];
+      };
+      release_vault_device: {
+        Args: { p_device_id: string };
+        Returns: { sealed: string; server_part: string }[];
       };
       restore_backup: {
         Args: {

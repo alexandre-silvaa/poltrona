@@ -6,6 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 import { isDemo } from "@/shared/demo/demo-mode";
 import { vault } from "@/shared/vault/vault-session";
 import { useVaultExists } from "../hooks/use-vault-access";
+import { useIsDeviceAuthorized } from "../hooks/use-vault-devices";
 import { CreateVault } from "./create-vault";
 import { OpenVault } from "./open-vault";
 import { SignOutButton } from "./sign-out-button";
@@ -22,8 +23,10 @@ function AccountVaultGate() {
 
 function Locked() {
   const { data: exists, isLoading, refetch } = useVaultExists();
+  // Espera as duas respostas, para a tela da frase não mudar depois de aberta.
+  const { isLoading: isCheckingDevice, refetch: checkDevice } = useIsDeviceAuthorized();
 
-  if (isLoading) {
+  if (isLoading || isCheckingDevice) {
     return (
       <div className="flex h-dvh w-full items-center justify-center bg-background">
         <Loader2 className="size-8 animate-spin text-primary" aria-label="Carregando" />
@@ -39,7 +42,13 @@ function Locked() {
         description="Confira a conexão e tente de novo. Nada foi perdido."
         footer={<SignOutButton />}
       >
-        <Button className="h-11 w-full text-base" onClick={() => refetch()}>
+        <Button
+          className="h-11 w-full text-base"
+          onClick={() => {
+            void checkDevice();
+            void refetch();
+          }}
+        >
           <RotateCw />
           Tentar de novo
         </Button>
