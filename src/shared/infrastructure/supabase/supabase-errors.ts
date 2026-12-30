@@ -33,6 +33,9 @@ const SUPABASE_ERROR_MESSAGES: Record<string, string> = {
   backup_damaged: "Este arquivo está danificado. Use outra cópia.",
   backup_changed_while_reading: "Algo mudou durante a leitura. Tente de novo.",
 
+  // Evolução (NoteChangedError)
+  note_changed: "A evolução mudou em outra aba ou aparelho.",
+
   // Postgres Database Errors (Postgrest codes)
   "23505": "Este registro já existe.", // unique_violation
   "54000": "O limite de trocas foi atingido. Fale com quem cuida do sistema.", // versões em vault_keys

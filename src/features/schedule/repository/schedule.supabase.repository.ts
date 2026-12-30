@@ -100,29 +100,34 @@ export function createSupabaseScheduleRepository(
       if (error) throw error;
     },
 
-    async saveSession(session: Session, change: SessionChange): Promise<void> {
+    /** Devolve o id da linha, que pode ter nascido agora. */
+    async saveSession(session: Session, change: SessionChange): Promise<string> {
       const { slotId, slotDate, appointmentId } = session;
 
       if (slotId && slotDate && !appointmentId) {
         // Outro aparelho pode ter criado a linha: a chave única faz os dois mexerem na mesma.
-        const { error } = await client.from("appointments").upsert(
-          {
-            owner_id: vault.ownerId(),
-            customer_id: session.customerId,
-            weekly_slot_id: slotId,
-            slot_date: slotDate,
-            session_date: change.date ?? session.date,
-            start_time: change.startTime ?? session.startTime,
-            status: change.status ?? session.status,
-          },
-          { onConflict: "weekly_slot_id,slot_date" },
-        );
+        const { data, error } = await client
+          .from("appointments")
+          .upsert(
+            {
+              owner_id: vault.ownerId(),
+              customer_id: session.customerId,
+              weekly_slot_id: slotId,
+              slot_date: slotDate,
+              session_date: change.date ?? session.date,
+              start_time: change.startTime ?? session.startTime,
+              status: change.status ?? session.status,
+            },
+            { onConflict: "weekly_slot_id,slot_date" },
+          )
+          .select("id")
+          .single();
         if (error) throw error;
-        return;
+        return data.id;
       }
 
       // `single` acusa se a sessão não existe mais, em vez de fingir que gravou.
-      const { error } = await client
+      const { data, error } = await client
         .from("appointments")
         .update({
           session_date: change.date,
@@ -133,6 +138,7 @@ export function createSupabaseScheduleRepository(
         .select("id")
         .single();
       if (error) throw error;
+      return data.id;
     },
 
     async createSlot({ customerId, startDate, startTime }: NewSlotDTO): Promise<void> {

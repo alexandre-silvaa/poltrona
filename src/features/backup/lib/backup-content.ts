@@ -1,6 +1,7 @@
 import type { StoredCustomerContent } from "@/features/customers/types/customer.types";
 import type { PaymentContent } from "@/features/payments/types/payment.types";
 import type { StoredProfile } from "@/features/profile/types/profile.types";
+import type { NoteContent } from "@/features/session-notes/types/session-note.types";
 import type { Tables } from "@/shared/@types/database.types";
 
 export const CUSTOMER_COLUMNS = ["id", "is_active", "created_at"] as const;
@@ -48,6 +49,9 @@ export const APPOINTMENT_COLUMNS = [
   "created_at",
 ] as const;
 
+export const NOTE_COLUMNS = ["appointment_id", "version", "finished_at", "saved_at", "created_at"] as const;
+export const NOTE_VERSION_COLUMNS = ["appointment_id", "version", "saved_at"] as const;
+
 export type BackupCustomer = Pick<Tables<"customers">, (typeof CUSTOMER_COLUMNS)[number]> & {
   /** Nulo se o registro não abriu na hora da cópia. */
   content: StoredCustomerContent | null;
@@ -61,6 +65,15 @@ export type BackupPayment = Pick<Tables<"payments">, (typeof PAYMENT_COLUMNS)[nu
 export type BackupSlot = Pick<Tables<"weekly_slots">, (typeof SLOT_COLUMNS)[number]>;
 export type BackupAppointment = Pick<Tables<"appointments">, (typeof APPOINTMENT_COLUMNS)[number]>;
 
+export type BackupNote = Pick<Tables<"session_notes">, (typeof NOTE_COLUMNS)[number]> & {
+  content: NoteContent | null;
+};
+/** Textos que uma correção substituiu. */
+export type BackupNoteVersion = Pick<
+  Tables<"session_note_versions">,
+  (typeof NOTE_VERSION_COLUMNS)[number]
+> & { content: NoteContent | null };
+
 /** Tudo o que a conta tem, já aberto. Só existe na memória e dentro do arquivo cifrado. */
 export type BackupContent = {
   customers: BackupCustomer[];
@@ -70,13 +83,18 @@ export type BackupContent = {
   appointments: BackupAppointment[];
   /** Nulo se a conta ainda não tem perfil. */
   profile: StoredProfile | null;
+  notes: BackupNote[];
+  noteVersions: BackupNoteVersion[];
 };
 
 const idsOf = (rows: { id: string }[]) => new Set(rows.map(({ id }) => id));
+const hasNoRepeats = (keys: string[]) => new Set(keys).size === keys.length;
 
 /** Sem repetição e sem ligação solta. Falha se outro aparelho gravou durante a leitura. */
 export function isConsistent(content: BackupContent): boolean {
-  const { customers, plans, payments, slots, appointments } = content;
+  const { customers, plans, payments, slots, appointments, notes, noteVersions } = content;
+  const appointmentIds = idsOf(appointments);
+  const noted = notes.map((note) => note.appointment_id);
   const customerIds = idsOf(customers);
   const planIds = idsOf(plans);
   const slotIds = idsOf(slots);
@@ -84,18 +102,28 @@ export function isConsistent(content: BackupContent): boolean {
     [customers, plans, payments, slots, appointments].every((rows) => idsOf(rows).size === rows.length) &&
     [...plans, ...payments, ...slots, ...appointments].every((row) => customerIds.has(row.customer_id)) &&
     payments.every((row) => row.billing_plan_id === null || planIds.has(row.billing_plan_id)) &&
-    appointments.every((row) => row.weekly_slot_id === null || slotIds.has(row.weekly_slot_id))
+    appointments.every((row) => row.weekly_slot_id === null || slotIds.has(row.weekly_slot_id)) &&
+    hasNoRepeats(noted) &&
+    noted.every((id) => appointmentIds.has(id)) &&
+    hasNoRepeats(noteVersions.map((row) => `${row.appointment_id} ${row.version}`)) &&
+    noteVersions.every((row) => noted.includes(row.appointment_id))
   );
 }
 
-export const countUnreadable = ({ customers, payments, profile }: BackupContent): number =>
-  customers.filter(({ content }) => content === null).length +
+export const countUnreadable = ({
+  customers,
+  payments,
+  profile,
+  notes,
+  noteVersions,
+}: BackupContent): number =>
+  [...customers, ...notes, ...noteVersions].filter(({ content }) => content === null).length +
   payments.filter(({ unreadable }) => unreadable).length +
   (profile && !profile.content ? 1 : 0);
 
 /** Os ids são trocados porque os antigos podem ainda existir, na conta de onde a cópia saiu. */
 export function withNewIds(content: BackupContent): BackupContent {
-  const { customers, plans, payments, slots, appointments, profile } = content;
+  const { customers, plans, payments, slots, appointments, profile, notes, noteVersions } = content;
   const newIds = new Map(
     [customers, plans, payments, slots, appointments].flatMap((rows) =>
       rows.map(({ id }) => [id, crypto.randomUUID() as string]),
@@ -120,5 +148,7 @@ export function withNewIds(content: BackupContent): BackupContent {
       weekly_slot_id: row.weekly_slot_id && next(row.weekly_slot_id),
     })),
     profile,
+    notes: notes.map((row) => ({ ...row, appointment_id: next(row.appointment_id) })),
+    noteVersions: noteVersions.map((row) => ({ ...row, appointment_id: next(row.appointment_id) })),
   };
 }

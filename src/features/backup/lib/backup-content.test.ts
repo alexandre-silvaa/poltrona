@@ -64,6 +64,22 @@ const profile = {
   serviceName: "Sessão de psicanálise",
 };
 
+const written = { doc: { type: "doc", content: [{ type: "paragraph" }] } };
+const note = (appointment_id: string) => ({
+  appointment_id,
+  version: 2,
+  finished_at: "2026-07-14T16:00:00Z",
+  saved_at: "2026-07-14T16:00:00Z",
+  created_at: "2026-07-14T15:00:00Z",
+  content: written,
+});
+const noteVersion = (appointment_id: string, version: number) => ({
+  appointment_id,
+  version,
+  saved_at: "2026-07-14T16:00:00Z",
+  content: written,
+});
+
 const content: BackupContent = {
   customers: [customer("a"), customer("b")],
   plans: [plan("pa", "a"), plan("pb", "b")],
@@ -71,6 +87,8 @@ const content: BackupContent = {
   slots: [slot("sa", "a")],
   appointments: [appointment("x1", "a", "sa"), appointment("x2", "b", null)],
   profile: { content: profile },
+  notes: [note("x1")],
+  noteVersions: [noteVersion("x1", 1)],
 };
 const empty: BackupContent = {
   customers: [],
@@ -79,6 +97,8 @@ const empty: BackupContent = {
   slots: [],
   appointments: [],
   profile: null,
+  notes: [],
+  noteVersions: [],
 };
 
 describe("conferência da cópia", () => {
@@ -98,6 +118,10 @@ describe("conferência da cópia", () => {
     ["sessão repetida", { appointments: [appointment("x1", "a", null), appointment("x1", "a", null)] }],
     ["sessão sem paciente", { appointments: [appointment("x1", "x", null)] }],
     ["sessão sem o horário fixo", { appointments: [appointment("x1", "a", "x")] }],
+    ["evolução repetida", { notes: [note("x1"), note("x1")] }],
+    ["evolução sem sessão", { notes: [note("x1"), note("x")] }],
+    ["versão repetida", { noteVersions: [noteVersion("x1", 1), noteVersion("x1", 1)] }],
+    ["versão sem evolução", { noteVersions: [noteVersion("x2", 1)] }],
   ])("percebe %s", (_, change) => {
     expect(isConsistent({ ...content, ...change })).toBe(false);
   });
@@ -110,8 +134,10 @@ describe("conferência da cópia", () => {
         customers: [{ ...customer("a"), content: null }, customer("b")],
         payments: [{ ...payment("1", "a", null), unreadable: true }],
         profile: { content: null },
+        notes: [{ ...note("x1"), content: null }],
+        noteVersions: [{ ...noteVersion("x1", 1), content: null }],
       }),
-    ).toBe(3);
+    ).toBe(5);
     expect(countUnreadable(empty)).toBe(0);
   });
 });
@@ -134,5 +160,7 @@ describe("ids novos ao restaurar", () => {
     expect(next.appointments[1]!.weekly_slot_id).toBeNull();
     expect(next.customers[0]!.content).toEqual(content.customers[0]!.content);
     expect(next.profile).toEqual({ content: profile });
+    expect(next.notes).toEqual([{ ...note("x1"), appointment_id: next.appointments[0]!.id }]);
+    expect(next.noteVersions).toEqual([{ ...noteVersion("x1", 1), appointment_id: next.appointments[0]!.id }]);
   });
 });

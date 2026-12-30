@@ -76,6 +76,12 @@ const profile = {
   serviceName: "Sessão de psicanálise",
 };
 
+const written = (text: string) => ({
+  doc: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] },
+});
+const note = { appointment_id: "a1", version: 2, finished_at: AT, saved_at: AT, created_at: AT };
+const noteVersion = { appointment_id: "a1", version: 1, saved_at: AT };
+
 /** Servidor que devolve no máximo mil linhas por vez, como o de verdade. */
 function serve(tables: Record<string, Row[]>) {
   return ({ path, params }: RecordedRequest) => {
@@ -86,7 +92,7 @@ function serve(tables: Record<string, Row[]>) {
 }
 
 describe("ler tudo para a cópia", () => {
-  it("traz pacientes, planos, cobranças, agenda e perfil abertos, sem o conteúdo cifrado", async () => {
+  it("traz pacientes, planos, cobranças, agenda, perfil e evoluções abertos, sem o conteúdo cifrado", async () => {
     const vault = await createOpenVault();
     const { client } = createFakeSupabase(
       serve({
@@ -99,6 +105,11 @@ describe("ler tudo para a cópia", () => {
         weekly_slots: [slot],
         appointments: [appointment],
         professional_profiles: [{ sealed: await vault.seal("professional_profiles", OWNER, profile) }],
+        session_notes: [{ ...note, sealed: await vault.seal("session_notes", "a1", written("Corrigida.")) }],
+        // O banco copia a linha antiga como estava: a cifra continua amarrada à evolução.
+        session_note_versions: [
+          { ...noteVersion, sealed: await vault.seal("session_notes", "a1", written("Primeira.")) },
+        ],
       }),
     );
 
@@ -112,6 +123,8 @@ describe("ler tudo para a cópia", () => {
       slots: [slot],
       appointments: [appointment],
       profile: { content: profile },
+      notes: [{ ...note, content: written("Corrigida.") }],
+      noteVersions: [{ ...noteVersion, content: written("Primeira.") }],
     });
   });
 
@@ -182,9 +195,17 @@ describe("restaurar", () => {
     slots: [slot],
     appointments: [appointment],
     profile: { content: profile },
+    notes: [{ ...note, content: written("Corrigida.") }],
+    noteVersions: [{ ...noteVersion, content: null }],
   };
   type Sent = Record<
-    "p_customers" | "p_plans" | "p_payments" | "p_slots" | "p_appointments",
+    | "p_customers"
+    | "p_plans"
+    | "p_payments"
+    | "p_slots"
+    | "p_appointments"
+    | "p_notes"
+    | "p_note_versions",
     Record<string, string>[]
   > & { p_profile_sealed: string | null };
 
@@ -195,7 +216,7 @@ describe("restaurar", () => {
     expect(await createBackupRepository(client, vault).restore(content)).toBe(2);
 
     expect(requests.map(({ path }) => path)).toEqual(["/rpc/restore_backup"]);
-    expect(sent()).not.toMatch(/marina|lopes|manhã|adiantado|clara|"content"|"(c1|c2|p1|m1|m2|s1|a1)"/i);
+    expect(sent()).not.toMatch(/marina|lopes|manhã|adiantado|clara|corrigida|"content"|"(c1|c2|p1|m1|m2|s1|a1)"/i);
     const { p_customers, p_plans, p_payments, p_slots, p_appointments, p_profile_sealed } = requests[0]!
       .body as Sent;
     expect(await vault.unseal("professional_profiles", OWNER, p_profile_sealed!)).toEqual(profile);
@@ -215,6 +236,17 @@ describe("restaurar", () => {
     expect(p_appointments).toEqual([
       { ...appointment, id: p_appointments[0]!.id, customer_id: first!.id, weekly_slot_id: p_slots[0]!.id },
     ]);
+
+    const sessionId = p_appointments[0]!.id!;
+    const { p_notes, p_note_versions } = requests[0]!.body as Sent;
+    expect(p_notes).toEqual([{ ...note, appointment_id: sessionId, sealed: p_notes[0]!.sealed }]);
+    expect(await vault.unseal("session_notes", sessionId, p_notes[0]!.sealed!)).toEqual(written("Corrigida."));
+    expect(p_note_versions).toEqual([
+      { ...noteVersion, appointment_id: sessionId, sealed: p_note_versions[0]!.sealed },
+    ]);
+    expect(await vault.unseal("session_notes", sessionId, p_note_versions[0]!.sealed!)).toEqual(
+      written("Registro que não abriu"),
+    );
   });
 
   it.each([

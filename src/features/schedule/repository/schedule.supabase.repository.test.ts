@@ -109,8 +109,8 @@ describe("ler a agenda", () => {
 
 describe("gravar a agenda", () => {
   it("a sessão do horário fixo vira uma linha só, identificada pelo dia original", async () => {
-    const { repository, requests } = await setup();
-    await repository.saveSession(fromSlot, { status: "DONE" });
+    const { repository, requests } = await setup(() => ({ id: "a9" }));
+    expect(await repository.saveSession(fromSlot, { status: "DONE" })).toBe("a9");
     await repository.saveSession(fromSlot, { date: "2026-12-30", startTime: "10:00" });
 
     const base = { owner_id: OWNER, customer_id: "c1", weekly_slot_id: "s1", slot_date: TODAY };
@@ -125,8 +125,9 @@ describe("gravar a agenda", () => {
   });
 
   it("a que já tem linha manda só o que mudou, para não desfazer o que outro aparelho marcou", async () => {
-    const { repository, requests } = await setup(() => [{ id: "a1" }]);
-    await repository.saveSession({ ...fromSlot, appointmentId: "a1" }, { startTime: "10:00" });
+    const { repository, requests } = await setup(() => ({ id: "a1" }));
+    const session = { ...fromSlot, appointmentId: "a1" };
+    expect(await repository.saveSession(session, { startTime: "10:00" })).toBe("a1");
     expect(requests).toMatchObject([{ method: "PATCH", body: { start_time: "10:00" } }]);
     expect(requests[0]!.params.get("id")).toBe("eq.a1");
   });

@@ -67,6 +67,7 @@ export function createDemoScheduleRepository(
       row.start_time = change.startTime ?? row.start_time;
       row.status = change.status ?? row.status;
       if (!saved) store.appointments.push(row);
+      return row.id;
     },
 
     async createSlot({ customerId, startDate, startTime }) {

@@ -265,6 +265,76 @@ export type Database = {
         };
         Relationships: [];
       };
+      session_note_versions: {
+        Row: {
+          appointment_id: string;
+          owner_id: string;
+          saved_at: string;
+          sealed: string;
+          version: number;
+        };
+        Insert: {
+          appointment_id: string;
+          owner_id?: string;
+          saved_at: string;
+          sealed: string;
+          version: number;
+        };
+        Update: {
+          appointment_id?: string;
+          owner_id?: string;
+          saved_at?: string;
+          sealed?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "session_note_versions_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: false;
+            referencedRelation: "session_notes";
+            referencedColumns: ["appointment_id"];
+          },
+        ];
+      };
+      session_notes: {
+        Row: {
+          appointment_id: string;
+          created_at: string;
+          finished_at: string | null;
+          owner_id: string;
+          saved_at: string;
+          sealed: string;
+          version: number;
+        };
+        Insert: {
+          appointment_id: string;
+          created_at?: string;
+          finished_at?: string | null;
+          owner_id?: string;
+          saved_at?: string;
+          sealed: string;
+          version?: number;
+        };
+        Update: {
+          appointment_id?: string;
+          created_at?: string;
+          finished_at?: string | null;
+          owner_id?: string;
+          saved_at?: string;
+          sealed?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "session_notes_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: true;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       vault_keys: {
         Row: {
           created_at: string;
@@ -365,6 +435,8 @@ export type Database = {
           p_slots?: Json;
           p_appointments?: Json;
           p_profile_sealed?: string | null;
+          p_notes?: Json;
+          p_note_versions?: Json;
         };
         Returns: number;
       };

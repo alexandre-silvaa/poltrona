@@ -60,6 +60,8 @@ const content: BackupContent = {
       serviceName: "Sessão de psicanálise",
     },
   },
+  notes: [],
+  noteVersions: [],
 };
 
 let vault: VaultSession;
@@ -134,7 +136,7 @@ describe("arquivo da cópia de segurança", () => {
       keys,
       sealed: await vault.seal("backup:v1", CREATED_AT, old),
     };
-    expect(await open(JSON.stringify(file))).toEqual({ ...old, slots: [], appointments: [], profile: null });
+    expect(await open(JSON.stringify(file))).toEqual({ ...old, slots: [], appointments: [], profile: null, notes: [], noteVersions: [] });
   });
 
   it("abre um arquivo da versão 2, que não tinha perfil", async () => {
@@ -149,11 +151,26 @@ describe("arquivo da cópia de segurança", () => {
       keys,
       sealed: await vault.seal("backup:v2", CREATED_AT, old),
     };
-    expect(await open(JSON.stringify(file))).toEqual({ ...old, profile: null });
+    expect(await open(JSON.stringify(file))).toEqual({ ...old, profile: null, notes: [], noteVersions: [] });
+  });
+
+  it("abre um arquivo da versão 3, que não tinha evoluções", async () => {
+    const { customers, plans, payments, slots, appointments, profile } = content;
+    const old = { customers, plans, payments, slots, appointments, profile };
+    const file = {
+      app: "poltrona",
+      kind: "backup",
+      v: 3,
+      createdAt: CREATED_AT,
+      ownerId: OWNER,
+      keys,
+      sealed: await vault.seal("backup:v3", CREATED_AT, old),
+    };
+    expect(await open(JSON.stringify(file))).toEqual({ ...old, notes: [], noteVersions: [] });
   });
 
   it("avisa às versões antigas que tem mais coisa", () => {
-    expect(readBackupFile(text).v).toBe(3);
+    expect(readBackupFile(text).v).toBe(4);
   });
 
   it.each([
