@@ -64,6 +64,18 @@ const appointment = {
   created_at: AT,
 };
 
+const profile = {
+  name: "Clara Exemplo",
+  document: null,
+  practice: "PSYCHOANALYSIS" as const,
+  psychologyTitle: null,
+  crp: null,
+  isCrpActive: false,
+  otherTitle: null,
+  otherRegistration: null,
+  serviceName: "Sessão de psicanálise",
+};
+
 /** Servidor que devolve no máximo mil linhas por vez, como o de verdade. */
 function serve(tables: Record<string, Row[]>) {
   return ({ path, params }: RecordedRequest) => {
@@ -74,7 +86,7 @@ function serve(tables: Record<string, Row[]>) {
 }
 
 describe("ler tudo para a cópia", () => {
-  it("traz pacientes, planos, cobranças e agenda abertos, sem o conteúdo cifrado", async () => {
+  it("traz pacientes, planos, cobranças, agenda e perfil abertos, sem o conteúdo cifrado", async () => {
     const vault = await createOpenVault();
     const { client } = createFakeSupabase(
       serve({
@@ -86,6 +98,7 @@ describe("ler tudo para a cópia", () => {
         ],
         weekly_slots: [slot],
         appointments: [appointment],
+        professional_profiles: [{ sealed: await vault.seal("professional_profiles", OWNER, profile) }],
       }),
     );
 
@@ -98,6 +111,7 @@ describe("ler tudo para a cópia", () => {
       ],
       slots: [slot],
       appointments: [appointment],
+      profile: { content: profile },
     });
   });
 
@@ -114,6 +128,7 @@ describe("ler tudo para a cópia", () => {
     );
     const content = await createBackupRepository(client, vault).readAll();
     expect(new Set(content.payments.map(({ id }) => id)).size).toBe(2300);
+    expect(content.profile).toBeNull();
   });
 
   it("marca o que não abre, sem perder o resto", async () => {
@@ -123,11 +138,13 @@ describe("ler tudo para a cópia", () => {
       serve({
         customers: [await customerRow(other, "c1", "De outra chave"), await customerRow(vault, "c2", "Bento")],
         payments: [{ ...payment, billing_plan_id: null, sealed: await other.seal("payments", "m1", { notes: "x" }) }],
+        professional_profiles: [{ sealed: await other.seal("professional_profiles", OWNER, profile) }],
       }),
     );
     const content = await createBackupRepository(client, vault).readAll();
     expect(content.customers.map((row) => row.content?.name ?? null)).toEqual([null, "Bento"]);
     expect(content.payments[0]).toMatchObject({ content: null, unreadable: true });
+    expect(content.profile).toEqual({ content: null });
   });
 
   it("recusa uma leitura que mudou no meio", async () => {
@@ -164,11 +181,12 @@ describe("restaurar", () => {
     ],
     slots: [slot],
     appointments: [appointment],
+    profile: { content: profile },
   };
   type Sent = Record<
     "p_customers" | "p_plans" | "p_payments" | "p_slots" | "p_appointments",
     Record<string, string>[]
-  >;
+  > & { p_profile_sealed: string | null };
 
   it("cifra tudo com a chave desta conta, com ids novos", async () => {
     const vault = await createOpenVault();
@@ -177,8 +195,10 @@ describe("restaurar", () => {
     expect(await createBackupRepository(client, vault).restore(content)).toBe(2);
 
     expect(requests.map(({ path }) => path)).toEqual(["/rpc/restore_backup"]);
-    expect(sent()).not.toMatch(/marina|lopes|manhã|adiantado|"content"|"(c1|c2|p1|m1|m2|s1|a1)"/i);
-    const { p_customers, p_plans, p_payments, p_slots, p_appointments } = requests[0]!.body as Sent;
+    expect(sent()).not.toMatch(/marina|lopes|manhã|adiantado|clara|"content"|"(c1|c2|p1|m1|m2|s1|a1)"/i);
+    const { p_customers, p_plans, p_payments, p_slots, p_appointments, p_profile_sealed } = requests[0]!
+      .body as Sent;
+    expect(await vault.unseal("professional_profiles", OWNER, p_profile_sealed!)).toEqual(profile);
     const [first, second] = p_customers;
     expect(await vault.unseal("customers", first!.id!, first!.sealed!)).toEqual(person("Marina Lopes"));
     expect(first).toMatchObject({ is_active: false, created_at: AT });
@@ -195,6 +215,15 @@ describe("restaurar", () => {
     expect(p_appointments).toEqual([
       { ...appointment, id: p_appointments[0]!.id, customer_id: first!.id, weekly_slot_id: p_slots[0]!.id },
     ]);
+  });
+
+  it.each([
+    ["sem perfil", null],
+    ["com perfil que não abriu", { content: null }],
+  ])("%s, restaura o resto", async (_, stored) => {
+    const { client, requests } = createFakeSupabase(() => ({ rows: 2 }));
+    await createBackupRepository(client, await createOpenVault()).restore({ ...content, profile: stored });
+    expect((requests[0]!.body as Sent).p_profile_sealed).toBeNull();
   });
 
   it("não manda nada com o cofre trancado", async () => {

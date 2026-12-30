@@ -30,9 +30,9 @@ export type BackupSecret = { passphrase: string } | { code: string };
 /**
  * Suba este número quando a cópia passar a levar mais coisa. Assim uma versão
  * antiga do aplicativo recusa o arquivo, em vez de restaurar só uma parte.
- * 1: pacientes, planos e cobranças. 2: agenda.
+ * 1: pacientes, planos e cobranças. 2: agenda. 3: perfil.
  */
-const VERSION = 2;
+const VERSION = 3;
 /** Entra na cifra junto com a data e a conta: nenhuma das três pode ser trocada no arquivo. */
 const tableOf = (version: number) => `backup:v${version}`;
 
@@ -96,7 +96,11 @@ export async function openBackupFile(
       { table: tableOf(v), id: createdAt, ownerId },
       sealed,
     );
-    return v < 2 ? { ...content, slots: [], appointments: [] } : content;
+    return {
+      ...content,
+      ...(v < 2 ? { slots: [], appointments: [] } : null),
+      ...(v < 3 ? { profile: null } : null),
+    };
   } catch (error) {
     if (error instanceof VaultError && error.code === "vault_unreadable") {
       throw new BackupError("backup_damaged");

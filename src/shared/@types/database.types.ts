@@ -277,6 +277,21 @@ export type Database = {
           },
         ];
       };
+      professional_profiles: {
+        Row: {
+          owner_id: string;
+          sealed: string;
+        };
+        Insert: {
+          owner_id?: string;
+          sealed: string;
+        };
+        Update: {
+          owner_id?: string;
+          sealed?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -459,6 +474,7 @@ export type Database = {
           p_payments: Json;
           p_slots?: Json;
           p_appointments?: Json;
+          p_profile_sealed?: string | null;
         };
         Returns: number;
       };

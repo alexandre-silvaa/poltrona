@@ -3,6 +3,7 @@ import type { Customer } from "@/features/customers/types/customer.types";
 import { todayISODate } from "@/features/payments/constants/payment.labels";
 import { planPayments, toPaidAt } from "@/features/payments/repository/payment.demo.repository";
 import type { PaymentRow } from "@/features/payments/types/payment.types";
+import type { ProfessionalProfile } from "@/features/profile/types/profile.types";
 import type { Appointment, WeeklySlot } from "@/features/schedule/types/schedule.types";
 import type { Tables } from "@/shared/@types/database.types";
 import { AmountMode, BillingPlanType, PaymentMethod, PaymentStatus } from "@/shared/types/domain.enums";
@@ -17,10 +18,23 @@ export type DemoStore = {
   payments: PaymentRow[];
   slots: WeeklySlot[];
   appointments: Appointment[];
+  profile: ProfessionalProfile;
 };
 
 /** Quem atende na demonstração. Não existe no banco. */
 export const DEMO_OWNER_ID = "00000000-0000-4000-8000-000000000000";
+
+const PROFILE: ProfessionalProfile = {
+  name: "Clara Nogueira",
+  document: null,
+  practice: "PSYCHOANALYSIS",
+  psychologyTitle: null,
+  crp: null,
+  isCrpActive: false,
+  otherTitle: null,
+  otherRegistration: null,
+  serviceName: "Sessão de psicanálise",
+};
 
 type Patient = {
   name: string;
@@ -74,6 +88,7 @@ export function createDemoStore(today: string): DemoStore {
     payments: [],
     slots: [],
     appointments: [],
+    profile: { ...PROFILE },
   };
 
   const addPayment = (

@@ -1,5 +1,6 @@
 import type { StoredCustomerContent } from "@/features/customers/types/customer.types";
 import type { PaymentContent } from "@/features/payments/types/payment.types";
+import type { StoredProfile } from "@/features/profile/types/profile.types";
 import type { Tables } from "@/shared/@types/database.types";
 
 export const CUSTOMER_COLUMNS = ["id", "is_active", "created_at"] as const;
@@ -67,6 +68,8 @@ export type BackupContent = {
   payments: BackupPayment[];
   slots: BackupSlot[];
   appointments: BackupAppointment[];
+  /** Nulo se a conta ainda não tem perfil. */
+  profile: StoredProfile | null;
 };
 
 const idsOf = (rows: { id: string }[]) => new Set(rows.map(({ id }) => id));
@@ -78,22 +81,25 @@ export function isConsistent(content: BackupContent): boolean {
   const planIds = idsOf(plans);
   const slotIds = idsOf(slots);
   return (
-    Object.values(content).every((rows) => idsOf(rows).size === rows.length) &&
+    [customers, plans, payments, slots, appointments].every((rows) => idsOf(rows).size === rows.length) &&
     [...plans, ...payments, ...slots, ...appointments].every((row) => customerIds.has(row.customer_id)) &&
     payments.every((row) => row.billing_plan_id === null || planIds.has(row.billing_plan_id)) &&
     appointments.every((row) => row.weekly_slot_id === null || slotIds.has(row.weekly_slot_id))
   );
 }
 
-export const countUnreadable = ({ customers, payments }: BackupContent): number =>
+export const countUnreadable = ({ customers, payments, profile }: BackupContent): number =>
   customers.filter(({ content }) => content === null).length +
-  payments.filter(({ unreadable }) => unreadable).length;
+  payments.filter(({ unreadable }) => unreadable).length +
+  (profile && !profile.content ? 1 : 0);
 
 /** Os ids são trocados porque os antigos podem ainda existir, na conta de onde a cópia saiu. */
 export function withNewIds(content: BackupContent): BackupContent {
-  const { customers, plans, payments, slots, appointments } = content;
+  const { customers, plans, payments, slots, appointments, profile } = content;
   const newIds = new Map(
-    Object.values(content).flatMap((rows) => rows.map(({ id }) => [id, crypto.randomUUID() as string])),
+    [customers, plans, payments, slots, appointments].flatMap((rows) =>
+      rows.map(({ id }) => [id, crypto.randomUUID() as string]),
+    ),
   );
   const next = (id: string) => newIds.get(id)!;
   const renew = <T extends { id: string; customer_id: string }>(row: T): T => ({
@@ -113,5 +119,6 @@ export function withNewIds(content: BackupContent): BackupContent {
       ...renew(row),
       weekly_slot_id: row.weekly_slot_id && next(row.weekly_slot_id),
     })),
+    profile,
   };
 }
