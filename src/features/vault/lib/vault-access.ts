@@ -11,12 +11,14 @@ import {
 } from "@/shared/vault/crypto/wrapped-key";
 import { VaultError } from "@/shared/vault/vault-error";
 import type { VaultSession } from "@/shared/vault/vault-session";
-import type { VaultKeyRepository } from "../repository/create-vault-key-repository";
+import type { VaultKeyRepository, VaultKeys } from "../repository/create-vault-key-repository";
+import type { DeviceAccess } from "./device-access";
 
 type VaultAccessOptions = {
   repository: VaultKeyRepository;
   vault: VaultSession;
   ownerId: string;
+  devices: DeviceAccess;
   /** Troca o cálculo da chave nos testes. */
   derive?: (input: Argon2idInput) => Promise<Bytes>;
 };
@@ -26,10 +28,19 @@ export type OpenResult = {
   usedOldSecret: boolean;
 };
 
-export type RecoverResult = OpenResult & {
+export type OpenWithPassphraseResult = OpenResult & {
+  /** Por que o aparelho não foi autorizado. O cofre abriu do mesmo jeito. */
+  deviceError: unknown;
+};
+
+type NewPassphraseResult = {
   /** `false`: o cofre abriu, mas a frase nova não foi gravada e não vale. */
   isPassphraseSaved: boolean;
 };
+
+export type RecoverResult = OpenResult & NewPassphraseResult;
+
+type DeviceRecovery = { email: string; code: string; newPassphrase: string };
 
 const isConflict = (error: unknown) => (error as { code?: string } | null)?.code === "23505";
 
@@ -54,7 +65,13 @@ async function unwrapAny<T>(
 
 const nextVersion = (copies: { version: number }[]) => (copies[0]?.version ?? 0) + 1;
 
-export function createVaultAccess({ repository, vault, ownerId, derive }: VaultAccessOptions) {
+export function createVaultAccess({
+  repository,
+  vault,
+  ownerId,
+  devices,
+  derive,
+}: VaultAccessOptions) {
   async function open(raw: Bytes) {
     const key = await importDataKey(raw);
     raw.fill(0);
@@ -67,6 +84,29 @@ export function createVaultAccess({ repository, vault, ownerId, derive }: VaultA
       unwrapWithPassphrase(wrapped, passphrase, ownerId, derive),
     );
     return { keys, ...opened };
+  }
+
+  /**
+   * Quem provou que é o dono abre sempre: não conseguir gravar a frase nova não
+   * pode parecer código errado.
+   */
+  async function openWithNewPassphrase(
+    raw: Bytes,
+    keys: VaultKeys,
+    newPassphrase: string,
+  ): Promise<NewPassphraseResult> {
+    let isPassphraseSaved = true;
+    try {
+      await repository.add(
+        "passphrase",
+        nextVersion(keys.passphrase),
+        await wrapWithPassphrase(raw, newPassphrase, ownerId, derive),
+      );
+    } catch {
+      isPassphraseSaved = false;
+    }
+    await open(raw);
+    return { isPassphraseSaved };
   }
 
   /**
@@ -107,33 +147,37 @@ export function createVaultAccess({ repository, vault, ownerId, derive }: VaultA
       await open(raw);
     },
 
-    async openWithPassphrase(passphrase: string): Promise<OpenResult> {
+    async openWithPassphrase(
+      passphrase: string,
+      { authorizeDevice = false } = {},
+    ): Promise<OpenWithPassphraseResult> {
       const { raw, usedOldSecret } = await unwrapCurrent(passphrase);
+      let deviceError: unknown = null;
+      if (authorizeDevice) {
+        try {
+          await devices.authorize(raw);
+        } catch (error) {
+          deviceError = error;
+        }
+      }
       await open(raw);
-      return { usedOldSecret };
+      return { usedOldSecret, deviceError };
     },
 
-    /**
-     * Abre com o código impresso e já troca a frase esquecida. O código certo
-     * abre sempre: não conseguir gravar a frase nova não pode parecer código errado.
-     */
+    /** Abre com o código impresso e já troca a frase esquecida. */
     async recover(recoveryCode: string, newPassphrase: string): Promise<RecoverResult> {
       const keys = await repository.list();
       const { raw, usedOldSecret } = await unwrapAny(keys.recovery, (wrapped) =>
         unwrapWithRecoveryCode(wrapped, recoveryCode, ownerId),
       );
-      let isPassphraseSaved = true;
-      try {
-        await repository.add(
-          "passphrase",
-          nextVersion(keys.passphrase),
-          await wrapWithPassphrase(raw, newPassphrase, ownerId, derive),
-        );
-      } catch {
-        isPassphraseSaved = false;
-      }
-      await open(raw);
-      return { usedOldSecret, isPassphraseSaved };
+      return { usedOldSecret, ...(await openWithNewPassphrase(raw, keys, newPassphrase)) };
+    },
+
+    /** O mesmo, em um aparelho autorizado e com o código que chegou por e-mail. */
+    async recoverWithDevice({ email, code, newPassphrase }: DeviceRecovery): Promise<NewPassphraseResult> {
+      // Antes do código, que só vale uma vez.
+      const keys = await repository.list();
+      return openWithNewPassphrase(await devices.unwrap(email, code), keys, newPassphrase);
     },
 
     async changePassphrase(current: string, next: string): Promise<void> {

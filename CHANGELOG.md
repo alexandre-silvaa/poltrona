@@ -2,6 +2,23 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. A numeração segue o [versionamento semântico](https://semver.org/lang/pt-BR/). A `1.0.0` sai quando o Poltrona estiver pronto para dados reais de pacientes, com o cofre cifrado e a cópia de segurança.
 
+## 0.10.0 (30/12/2026)
+
+### Novo
+
+- **Aparelhos autorizados:** ao abrir o cofre com a frase, dá para autorizar o aparelho. A opção vem marcada e pode ser recusada.
+- **Esqueci a frase:** em um aparelho autorizado, a pessoa recebe um código por e-mail e cria outra frase, sem o código impresso.
+- A página Cofre lista os aparelhos e remove o que se perdeu.
+
+### Segurança
+
+- Cada aparelho tem uma cópia própria da chave, que só abre com um segredo que não sai dele e uma parte guardada no servidor. O servidor só a entrega depois de um código por e-mail nos últimos 10 minutos.
+
+### Atenção ao atualizar
+
+- Aplique a migration `20261230220000_vault_devices.sql` **antes** de publicar o site.
+- Cole `supabase/templates/magic_link.html` no modelo de link mágico do Supabase, com o assunto "Código para abrir o cofre da Poltrona".
+
 ## 0.9.0 (30/12/2026)
 
 ### Novo

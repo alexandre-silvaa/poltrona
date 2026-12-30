@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useAppMutation } from "@/shared/hooks/use-app-mutation";
 import { getErrorMessage } from "@/shared/infrastructure/supabase/supabase-errors";
 import { generateRecoveryCode } from "@/shared/vault/crypto/recovery-code";
-import { openSchema, type OpenFormData } from "../schemas/vault.schema";
+import { confirmPassphraseSchema, type ConfirmPassphraseFormData } from "../schemas/vault.schema";
 import { useCodeCheck } from "./use-code-check";
 import { vaultKeys } from "../lib/forget-opened-data";
 import { useVaultAccess } from "./use-vault-access";
@@ -15,8 +15,8 @@ export function useNewRecoveryCode(onDone: () => void) {
   const [code] = useState(generateRecoveryCode);
   const [isSaved, setIsSaved] = useState(false);
   const check = useCodeCheck(code);
-  const passphraseForm = useForm<OpenFormData>({
-    resolver: yupResolver(openSchema),
+  const passphraseForm = useForm<ConfirmPassphraseFormData>({
+    resolver: yupResolver(confirmPassphraseSchema),
     defaultValues: { passphrase: "" },
   });
 
@@ -24,7 +24,7 @@ export function useNewRecoveryCode(onDone: () => void) {
     mutationKey: vaultKeys.change,
     gcTime: 0,
     meta: { showsOwnError: true },
-    mutationFn: ({ passphrase }: OpenFormData) => access.replaceRecoveryCode(passphrase, code),
+    mutationFn: ({ passphrase }: ConfirmPassphraseFormData) => access.replaceRecoveryCode(passphrase, code),
     onSuccess: () => {
       toast.success("Código novo pronto para uso.");
       onDone();

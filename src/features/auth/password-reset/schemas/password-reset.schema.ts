@@ -1,4 +1,5 @@
 import * as yup from "yup";
+import { emailCodeSchema } from "../../schemas/email-code.schema";
 import { passwordConfirmationSchema, passwordSchema } from "../../schemas/password.schema";
 
 export const requestCodeSchema = yup
@@ -14,13 +15,7 @@ export const requestCodeSchema = yup
 
 export const newPasswordSchema = yup
   .object({
-    code: yup
-      .string()
-      .transform((value: unknown) => (typeof value === "string" ? value.replace(/\s/g, "") : value))
-      .required("Informe o código do e-mail")
-      // O tamanho do código é configurável no Supabase.
-      .matches(/^\d{6,10}$/, "O código tem só números, como no e-mail")
-      .defined(),
+    code: emailCodeSchema,
     password: passwordSchema,
     confirmPassword: passwordConfirmationSchema,
   })

@@ -10,6 +10,7 @@ import { RestoreBackupDialog } from "@/features/backup/components/restore-backup
 import { useLastBackup } from "@/features/backup/hooks/use-backup-status";
 import { formatFullDay } from "@/shared/utils/date";
 import { ChangePassphraseDialog } from "../components/change-passphrase-dialog";
+import { DeviceList } from "../components/device-list";
 import { NewRecoveryCodeDialog } from "../components/new-recovery-code-dialog";
 import { getIdleMinutes, IDLE_MINUTES_OPTIONS, setIdleMinutes } from "../lib/idle-minutes";
 
@@ -69,6 +70,13 @@ export function VaultSettingsPage() {
           <Button variant="outline" onClick={() => setDialog("code")}>
             Criar outro código
           </Button>
+        </Section>
+
+        <Section
+          title="Aparelhos autorizados"
+          description="Neles, quem esqueceu a frase cria outra com um código por e-mail. Perdeu um celular? Remova-o e troque a senha da conta, que o desconecta."
+        >
+          <DeviceList />
         </Section>
 
         <Section title="Cópia de segurança" description={<LastBackup />}>

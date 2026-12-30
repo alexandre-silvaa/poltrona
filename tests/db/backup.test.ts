@@ -330,6 +330,7 @@ describe("nada fica de fora da cópia", () => {
     const leftOut = [
       "backup_status", // só a data do último arquivo
       "profiles", // nome de quem usa, refeito no cadastro
+      "vault_devices", // o segredo de cada aparelho não sai dele
       "vault_keys", // vai no arquivo, já embrulhada
     ];
     const { rows } = await db.query<{ tablename: string }>(

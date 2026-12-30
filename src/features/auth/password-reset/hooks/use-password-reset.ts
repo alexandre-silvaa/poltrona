@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAppMutation } from "@/shared/hooks/use-app-mutation";
+import { useCountdown } from "@/shared/hooks/use-countdown";
+import { RESEND_SECONDS } from "../../schemas/email-code.schema";
 import { passwordResetRepository } from "../repository/password-reset.repository";
 import {
   newPasswordSchema,
@@ -12,13 +14,10 @@ import {
   type RequestCodeFormData,
 } from "../schemas/password-reset.schema";
 
-/** Intervalo mínimo do Supabase entre dois e-mails para a mesma conta. */
-const RESEND_SECONDS = 60;
-
 export function usePasswordReset() {
   const navigate = useNavigate();
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [resendIn, setResendIn] = useState(0);
+  const { secondsLeft: resendIn, start: startCountdown } = useCountdown();
 
   const requestForm = useForm<RequestCodeFormData>({
     resolver: yupResolver(requestCodeSchema),
@@ -29,17 +28,11 @@ export function usePasswordReset() {
     defaultValues: { code: "", password: "", confirmPassword: "" },
   });
 
-  useEffect(() => {
-    if (resendIn === 0) return;
-    const timer = setTimeout(() => setResendIn((seconds) => seconds - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [resendIn]);
-
   const requestCode = useAppMutation({
     mutationFn: (email: string) => passwordResetRepository.requestCode(email),
     onSuccess: (_data, email) => {
       setSentTo(email);
-      setResendIn(RESEND_SECONDS);
+      startCountdown(RESEND_SECONDS);
     },
   });
 

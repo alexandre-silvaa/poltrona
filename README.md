@@ -58,7 +58,7 @@ Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vist
 ## Como o cofre funciona
 
 1. Ao criar o cofre, o navegador sorteia uma chave de 256 bits. É ela que cifra os dados, com AES-GCM.
-2. A frase passa pelo Argon2id, uma conta lenta de propósito e que ocupa 64 MiB de memória, e o resultado embrulha a chave. Um código impresso de 128 bits embrulha uma segunda cópia, para quando a frase for esquecida.
+2. A frase passa pelo Argon2id, uma conta lenta de propósito e que ocupa 64 MiB de memória, e o resultado embrulha a chave. Um código impresso de 128 bits embrulha uma segunda cópia, para quando a frase for esquecida. Cada aparelho autorizado tem a sua: veja [Esqueci a frase](#esqueci-a-frase).
 3. O servidor guarda só as cópias embrulhadas e os dados cifrados. A frase, o código e a chave aberta nunca saem do navegador.
 4. Cada conteúdo é amarrado à tabela, à linha e à conta. Copiado para outro lugar, ele não abre.
 5. A chave aberta fica só na memória da aba. Recarregar, sair, clicar em "Trancar" ou ficar um tempo sem usar pede a frase de novo, em todas as abas.
@@ -73,9 +73,27 @@ Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vist
 - **O recibo baixado não é cifrado.** O arquivo traz nome e CPF e fica na pasta de downloads do aparelho.
 - **Trancar descarta o formulário que não foi salvo.** Vale para a tranca por falta de uso também. A evolução é a exceção: o texto volta quando o cofre abre.
 - **O servidor pode esconder ou voltar no tempo.** Ele não lê nem falsifica um conteúdo, mas pode devolver uma versão anterior dele.
-- **Sem a frase e sem o código, não há recuperação.** Nem para quem administra, nem com a cópia de segurança.
+- **Aparelho autorizado com o e-mail aberto abre o cofre.** Quem pegar os dois, com a conta conectada, consegue criar outra frase. Por isso a autorização pode ser recusada em computador de uso comum e desfeita na página Cofre.
+- **Sem a frase, sem aparelho autorizado e sem o código, não há recuperação.** Nem para quem administra, nem com a cópia de segurança.
 
 A cifra ainda não passou por auditoria externa. Até a versão 1.0.0, use só dados inventados.
+
+### Esqueci a frase
+
+Ao abrir o cofre com a frase, a pessoa pode autorizar o aparelho. Nele, quem esquecer a frase cria outra com um código que chega por e-mail.
+
+- A cópia da chave desse aparelho só abre com **duas metades**: um segredo que o navegador não deixa exportar e uma parte que fica no servidor.
+- A tabela não mostra a parte do servidor nem para o dono. Só uma função do banco a entrega, e só a um login feito com código por e-mail nos últimos 10 minutos.
+- O código abre um login à parte, só na memória, encerrado em seguida. A sessão de uso não ganha essa permissão.
+- Em **Cofre → Aparelhos autorizados** dá para remover um celular perdido: sem a parte do servidor, o que sobrou nele não abre nada. Trocar a senha da conta o desconecta.
+- Limpar os dados do navegador desfaz a autorização. O Safari pode fazer isso sozinho depois de 7 dias sem uso.
+
+| O que se perdeu | Como voltar |
+| --- | --- |
+| A frase | código por e-mail, em um aparelho autorizado |
+| O aparelho | a frase, em outro |
+| A frase e os aparelhos | o código impresso |
+| Os três | não há como |
 
 ### Cópia de segurança
 
@@ -131,7 +149,7 @@ npm run dev
 
 **Banco:** aplique os arquivos de `supabase/migrations`, em ordem, pelo SQL Editor ou com `npx supabase db push`. Eles criam tudo do zero e podem ser repetidos.
 
-**E-mail:** para "Esqueci minha senha" funcionar, configure um SMTP em Authentication e cole `supabase/templates/recovery.html` no modelo de redefinição de senha. O envio embutido do Supabase só atende a equipe do projeto.
+**E-mail:** para "Esqueci minha senha" funcionar, configure um SMTP em Authentication e cole `supabase/templates/recovery.html` no modelo de redefinição de senha. Para "Esqueci a frase", cole também `supabase/templates/magic_link.html` no modelo de link mágico: sem ele, o e-mail chega sem o código. O envio embutido do Supabase só atende a equipe do projeto.
 
 **Projeto gratuito:** o Supabase pausa o banco depois de 7 dias com pouco uso. A rotina `keep-database-awake.yml` consulta o banco uma vez por dia. Ela precisa das variáveis `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` no GitHub Actions, só roda na `main` e é desligada pelo GitHub após 60 dias sem atividade no repositório.
 
@@ -144,8 +162,6 @@ npm run dev
 
 ## O que vem depois
 
-Planejado, ainda não existe:
-
-- **Aparelhos autorizados** e frase do cofre recuperada por e-mail.
+A `1.0.0`: revisão final de segurança e liberação para dados reais.
 
 O desenho completo está em [docs/superpowers/specs](docs/superpowers/specs/2026-12-28-poltrona-design.md).

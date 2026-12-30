@@ -1,10 +1,35 @@
 import { describe, expect, it } from "vitest";
 import { formatRecoveryCode } from "@/shared/vault/crypto/recovery-code";
-import { codeCheckSchema, newPassphraseSchema, recoverSchema } from "./vault.schema";
+import {
+  codeCheckSchema,
+  confirmPassphraseSchema,
+  deviceRecoverSchema,
+  newPassphraseSchema,
+  recoverSchema,
+} from "./vault.schema";
 
 const phrase = "abacate abaixo abalar abater abduzir";
 const code = formatRecoveryCode(Uint8Array.from({ length: 16 }, (_, index) => index * 9 + 1));
 const groups = code.split("-");
+
+describe("confirmar a frase com o cofre aberto", () => {
+  it("pede só a frase", async () => {
+    await expect(confirmPassphraseSchema.validate({ passphrase: phrase })).resolves.toEqual({ passphrase: phrase });
+    await expect(confirmPassphraseSchema.validate({ passphrase: "" })).rejects.toThrow("Informe a frase");
+  });
+});
+
+describe("frase nova com código por e-mail", () => {
+  const input = { code: "123 456", passphrase: phrase, confirmation: phrase };
+
+  it("aceita o código com espaço e exige uma frase forte", async () => {
+    await expect(deviceRecoverSchema.validate(input)).resolves.toMatchObject({ code: "123456" });
+    await expect(deviceRecoverSchema.validate({ ...input, code: "abc" })).rejects.toThrow("só números");
+    await expect(
+      deviceRecoverSchema.validate({ ...input, passphrase: "senha123", confirmation: "senha123" }),
+    ).rejects.toBeDefined();
+  });
+});
 
 describe("frase nova", () => {
   it("aceita a repetição com maiúscula ou espaço a mais", async () => {

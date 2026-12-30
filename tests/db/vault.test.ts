@@ -142,8 +142,11 @@ describe("o banco só guarda conteúdo cifrado", () => {
        where table_schema = 'public' and column_name in ('name', 'email', 'phone', 'notes')
        order by 1, 2`,
     );
-    // O perfil ainda não é usado; vira conteúdo cifrado na 0.6.0.
-    expect(rows).toEqual([{ table_name: "profiles", column_name: "name" }]);
+    // O nome de quem usa, vindo do cadastro, e o do navegador ("Chrome no Windows").
+    expect(rows).toEqual([
+      { table_name: "profiles", column_name: "name" },
+      { table_name: "vault_devices", column_name: "name" },
+    ]);
   });
 
   it("não deixa a função antiga, que recebia texto aberto", async () => {

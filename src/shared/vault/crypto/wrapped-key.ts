@@ -1,7 +1,8 @@
 import { VaultError } from "../vault-error";
 import { argon2idInWorker } from "./argon2-in-worker";
 import type { Argon2idInput } from "./argon2id";
-import { fromBase64Url, randomBytes, toBase64Url, utf8, type Bytes } from "./encoding";
+import { fromBase64Url, randomBytes, toBase64Url, type Bytes } from "./encoding";
+import { deriveWrapKey, importHkdfSecret } from "./hkdf";
 import { normalizePassphrase } from "./passphrase";
 import { parseRecoveryCode } from "./recovery-code";
 import { importDataKey, openBytes, sealBytes, type RecordPlace } from "./sealed-record";
@@ -104,14 +105,7 @@ export async function unwrapWithPassphrase(
 
 /** O código já tem 128 bits aleatórios: não precisa de uma conta lenta. */
 async function recoveryKey(secret: Bytes, salt: Bytes): Promise<CryptoKey> {
-  const material = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey(
-    { name: "HKDF", hash: "SHA-256", salt, info: utf8("poltrona:v1:recovery") },
-    material,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["encrypt", "decrypt"],
-  );
+  return deriveWrapKey(await importHkdfSecret(secret), salt, "poltrona:v1:recovery");
 }
 
 export async function wrapWithRecoveryCode(
