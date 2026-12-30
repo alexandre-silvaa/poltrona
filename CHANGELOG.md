@@ -2,6 +2,27 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. A numeração segue o [versionamento semântico](https://semver.org/lang/pt-BR/). A `1.0.0` sai quando o Poltrona estiver pronto para dados reais de pacientes, com o cofre cifrado e a cópia de segurança.
 
+## 0.7.0 (29/12/2026)
+
+### Novo
+
+- **Perfil profissional:** nome, CPF ou CNPJ, atuação, registro e nome do atendimento, com prévia da assinatura. É o que os recibos vão usar.
+- O CNPJ com letras, emitido desde julho de 2026, é aceito.
+- Nascimento e CPF do paciente, com a idade no cadastro.
+- Nome e CPF do responsável quando o paciente tem menos de 18 anos. Continuam guardados depois.
+
+### Mudou
+
+- A cópia de segurança leva o perfil e os dados novos. As cópias das versões anteriores continuam abrindo; as novas não abrem na 0.6.0.
+
+### Privacidade
+
+- Tudo o que entrou nesta versão é cifrado no navegador. O servidor só sabe se o perfil existe.
+
+### Atenção ao atualizar
+
+- Exige a migration `20261230140000_professional_profile.sql`, aplicada **antes** de publicar o site. O site da 0.6.0 continua funcionando com ela.
+
 ## 0.6.0 (29/12/2026)
 
 ### Novo

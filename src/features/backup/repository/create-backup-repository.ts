@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { CustomerContent } from "@/features/customers/types/customer.types";
+import type { StoredCustomerContent } from "@/features/customers/types/customer.types";
 import type { PaymentContent } from "@/features/payments/types/payment.types";
+import type { ProfessionalProfile, StoredProfile } from "@/features/profile/types/profile.types";
 import type { Database, Json } from "@/shared/@types/database.types";
 import { fetchAll } from "@/shared/infrastructure/supabase/fetch-all";
 import type { VaultSession } from "@/shared/vault/vault-session";
@@ -13,7 +14,7 @@ import {
 } from "../lib/backup-content";
 import { BackupError } from "../lib/backup-error";
 
-const LOST_CUSTOMER: CustomerContent = {
+const LOST_CUSTOMER: StoredCustomerContent = {
   name: "Registro que não abriu",
   email: null,
   phone: null,
@@ -33,7 +34,7 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
     return Promise.all(
       rows.map(async ({ sealed, ...row }) => ({
         ...row,
-        content: await vault.tryUnseal<CustomerContent>("customers", row.id, sealed),
+        content: await vault.tryUnseal<StoredCustomerContent>("customers", row.id, sealed),
       })),
     );
   }
@@ -91,16 +92,31 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
         .range(from, to),
     );
 
+  async function readProfile(): Promise<StoredProfile | null> {
+    const { data, error } = await client.from("professional_profiles").select("sealed").maybeSingle();
+    if (error) throw error;
+    return (
+      data && {
+        content: await vault.tryUnseal<ProfessionalProfile>(
+          "professional_profiles",
+          vault.ownerId(),
+          data.sealed,
+        ),
+      }
+    );
+  }
+
   return {
     async readAll(): Promise<BackupContent> {
-      const [customers, plans, payments, slots, appointments] = await Promise.all([
+      const [customers, plans, payments, slots, appointments, profile] = await Promise.all([
         readCustomers(),
         readPlans(),
         readPayments(),
         readSlots(),
         readAppointments(),
+        readProfile(),
       ]);
-      const content = { customers, plans, payments, slots, appointments };
+      const content = { customers, plans, payments, slots, appointments, profile };
       if (!isConsistent(content)) throw new BackupError("backup_changed_while_reading");
       return content;
     },
@@ -108,7 +124,7 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
     /** Só funciona em conta sem pacientes. Devolve quantos pacientes voltaram. */
     async restore(content: BackupContent): Promise<number> {
       if (!isConsistent(content)) throw new BackupError("backup_damaged");
-      const { customers, plans, payments, slots, appointments } = withNewIds(content);
+      const { customers, plans, payments, slots, appointments, profile } = withNewIds(content);
 
       const sealedCustomers = await Promise.all(
         customers.map(async ({ content: opened, ...row }) => ({
@@ -129,6 +145,10 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
         p_payments: sealedPayments satisfies Json,
         p_slots: slots satisfies Json,
         p_appointments: appointments satisfies Json,
+        p_profile_sealed:
+          profile?.content
+          ? await vault.seal("professional_profiles", vault.ownerId(), profile.content)
+          : null,
       });
       if (error) throw error;
       return data;

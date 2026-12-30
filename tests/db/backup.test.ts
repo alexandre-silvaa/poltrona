@@ -83,12 +83,13 @@ const restore = (
   payments = [payment()],
   slots = [slot()],
   appointments = [appointment()],
+  profile: string | null = null,
 ) =>
   queryAs<{ restored: number }>(
     db,
     user,
-    "select public.restore_backup($1, $2, $3, $4, $5) as restored",
-    [customers, plans, payments, slots, appointments].map((rows) => JSON.stringify(rows)),
+    "select public.restore_backup($1, $2, $3, $4, $5, $6) as restored",
+    [...[customers, plans, payments, slots, appointments].map((rows) => JSON.stringify(rows)), profile],
   );
 
 const count = async (user: string, table: string) =>
@@ -126,6 +127,22 @@ describe("restaurar uma cópia", () => {
     expect(await count(ANA, "weekly_slots")).toBe(0);
   });
 
+  it("traz o perfil, mas não troca o que a conta já tem", async () => {
+    const profiles = (user: string) =>
+      queryAs<Row>(db, user, "select owner_id, sealed from public.professional_profiles");
+    const restoreProfile = (user: string) =>
+      restore(user, undefined, undefined, undefined, undefined, undefined, SEALED);
+
+    await restoreProfile(ANA);
+    expect(await profiles(ANA)).toEqual([{ owner_id: ANA, sealed: SEALED }]);
+
+    const mine = SEALED.replaceAll("B", "C");
+    await queryAs(db, BIA, "insert into public.professional_profiles (sealed) values ($1)", [mine]);
+    // Outros ids: os da primeira já existem.
+    await queryAs(db, BIA, "select public.restore_backup('[]', '[]', '[]', p_profile_sealed => $1)", [SEALED]);
+    expect(await profiles(BIA)).toEqual([{ owner_id: BIA, sealed: mine }]);
+  });
+
   it("gerar o mês de novo depois de restaurar não duplica", async () => {
     await restore(ANA, [customer({ is_active: true })], [plan({ type: "MONTHLY" })]);
     const created = await generate(db, ANA, id(2), "2026-02-01");
@@ -155,9 +172,11 @@ describe("restaurar uma cópia", () => {
     ["horário quebrado", [ANA, undefined, undefined, undefined, [slot({ start_time: "14:15" })]]],
     ["sessão sem paciente", [ANA, undefined, undefined, undefined, undefined, [appointment({ customer_id: id(9) })]]],
     ["situação de sessão inventada", [ANA, undefined, undefined, undefined, undefined, [appointment({ status: "X" })]]],
+    ["perfil em texto aberto", [ANA, undefined, undefined, undefined, undefined, undefined, "Clara Exemplo"]],
   ])("com %s, desfaz tudo", async (_, args) => {
     await expect(restore(...args)).rejects.toBeDefined();
-    for (const table of ["customers", "billing_plans", "payments", "weekly_slots", "appointments"]) {
+    const tables = ["customers", "billing_plans", "payments", "weekly_slots", "appointments"];
+    for (const table of [...tables, "professional_profiles"]) {
       expect(await count(ANA, table)).toBe(0);
     }
   });
@@ -234,6 +253,7 @@ describe("nada fica de fora da cópia", () => {
     ["payments", PAYMENT_COLUMNS],
     ["weekly_slots", SLOT_COLUMNS],
     ["appointments", APPOINTMENT_COLUMNS],
+    ["professional_profiles", []],
   ])("toda coluna de %s vai na cópia", async (table, copied) => {
     // O dono é a conta que restaura, a cifra é refeita e a data de alteração é do banco.
     const rebuilt = ["owner_id", "updated_at", "sealed"];
@@ -242,7 +262,14 @@ describe("nada fica de fora da cópia", () => {
   });
 
   it("toda tabela é copiada ou tem motivo para não ser", async () => {
-    const copied = ["customers", "billing_plans", "payments", "weekly_slots", "appointments"];
+    const copied = [
+      "customers",
+      "billing_plans",
+      "payments",
+      "weekly_slots",
+      "appointments",
+      "professional_profiles",
+    ];
     const leftOut = [
       "backup_status", // só a data do último arquivo
       "profiles", // nome de quem usa, refeito no cadastro

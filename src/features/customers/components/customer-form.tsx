@@ -1,3 +1,4 @@
+import { todayISODate } from "@/features/payments/constants/payment.labels";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
@@ -7,6 +8,7 @@ import {
 } from "@/shared/components/ui/native-select";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { BillingPlanType } from "@/shared/types/domain.enums";
+import { isMinorOn } from "@/shared/utils/age";
 import { useCustomerForm } from "../hooks/use-customer-form";
 import type { CustomerFormData } from "../schemas/customer-form.schema";
 import type {
@@ -43,6 +45,10 @@ export function CustomerForm({
 
   const billingType = watch("billingType");
   const isSingle = billingType === BillingPlanType.SINGLE;
+  const [birthDate, guardianName, guardianCpf] = watch(["birthDate", "guardianName", "guardianCpf"]);
+  const isMinor = !!birthDate && isMinorOn(birthDate, todayISODate());
+  // Preenchido, continua na tela: um erro em campo escondido impediria salvar sem dizer por quê.
+  const showsGuardian = isMinor || !!customer?.guardian || !!guardianName || !!guardianCpf;
 
   return (
     // Sem isto, o navegador guardaria os dados do paciente e os ofereceria em outros formulários.
@@ -59,6 +65,74 @@ export function CustomerForm({
         />
         <FieldError message={errors.name?.message} />
       </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="birthDate">Nascimento</Label>
+          <Input
+            id="birthDate"
+            type="date"
+            autoComplete="off"
+            max={todayISODate()}
+            disabled={isPending}
+            aria-invalid={!!errors.birthDate}
+            {...register("birthDate")}
+          />
+          <FieldError message={errors.birthDate?.message} />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="cpf">CPF</Label>
+          <Input
+            id="cpf"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="000.000.000-00"
+            disabled={isPending}
+            aria-invalid={!!errors.cpf}
+            {...register("cpf")}
+          />
+          <FieldError message={errors.cpf?.message} />
+        </div>
+      </div>
+
+      {showsGuardian && (
+        <fieldset className="space-y-3 rounded-lg border border-border p-3">
+          <legend className="px-1 text-xs font-medium text-muted-foreground">Responsável</legend>
+          <p className="text-sm text-muted-foreground">
+            {isMinor
+              ? "Quem responde pelo paciente, que tem menos de 18 anos."
+              : "Fica guardado para os pagamentos de quando o paciente era menor de idade."}
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="guardianName">Nome do responsável</Label>
+              <Input
+                id="guardianName"
+                autoComplete="off"
+                disabled={isPending}
+                aria-invalid={!!errors.guardianName}
+                {...register("guardianName")}
+              />
+              <FieldError message={errors.guardianName?.message} />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="guardianCpf">CPF do responsável</Label>
+              <Input
+                id="guardianCpf"
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="000.000.000-00"
+                disabled={isPending}
+                aria-invalid={!!errors.guardianCpf}
+                {...register("guardianCpf")}
+              />
+              <FieldError message={errors.guardianCpf?.message} />
+            </div>
+          </div>
+        </fieldset>
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">

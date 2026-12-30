@@ -8,7 +8,7 @@ Leia este arquivo antes de analisar ou alterar código.
 
 Poltrona é uma aplicação React para quem atende por conta própria controlar agenda, pacientes e pagamentos. Chamava-se Psi Payments.
 
-Estado atual: login e cadastro, pacientes, cobranças, agenda, tela Hoje, cofre cifrado, cópia de segurança e demonstração sem login implementados. O assistente de IA (`session-reports`) existe, mas está desligado em `config.features.aiReports`. Evolução das sessões e recibos são planejados: o desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer na interface mais do que o cofre faz (ver "O que o cofre não resolve" no README).
+Estado atual: login e cadastro, pacientes, cobranças, agenda, tela Hoje, perfil profissional, cofre cifrado, cópia de segurança e demonstração sem login implementados. O assistente de IA (`session-reports`) existe, mas está desligado em `config.features.aiReports`. Evolução das sessões e recibos são planejados: o desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer na interface mais do que o cofre faz (ver "O que o cofre não resolve" no README).
 
 Na interface: "paciente", "cobrança", "registrar pagamento", "sessão", "horário fixo". Um nome só para cada ação, do botão ao aviso.
 
@@ -62,7 +62,7 @@ Page / Component → Hook → Use Case → Repository → Supabase
 
 ## Cofre
 
-- Nome, contato e texto livre sobre pacientes **só** vão ao banco cifrados, em `sealed`. Campo novo desse tipo entra no conteúdo cifrado, nunca em coluna própria. O que fica legível (valor, data, hora, situação) está listado no README; mudou a lista, atualize lá.
+- Dados pessoais e texto livre sobre pacientes, e o perfil de quem atende, **só** vão ao banco cifrados, em `sealed`. Campo novo desse tipo entra no conteúdo cifrado, nunca em coluna própria. O que fica legível (valor, data, hora, situação) está listado no README; mudou a lista, atualize lá.
 - A cifra fica em `src/shared/vault/crypto`. A sessão (`vault-session.ts`) guarda a chave só na memória. Ninguém mais chama `crypto.subtle`.
 - Repositories cifram ao gravar e abrem ao ler, pela sessão que recebem na fábrica (`createSupabaseXxxRepository(client, vault)`). O id nasce no navegador, porque a cifra é amarrada a ele.
 - Registro que não abre aparece com `unreadable` e não pode ser editado: salvar por cima apagaria o original.
@@ -78,7 +78,8 @@ Page / Component → Hook → Use Case → Repository → Supabase
 
 - Coluna ou tabela nova com dado da pessoa entra na cópia, na mesma entrega: `backup-content.ts`, a leitura e a gravação em `create-backup-repository.ts`, a função `restore_backup` e o número `VERSION` em `backup-file.ts`. `tests/db/backup.test.ts` falha se faltar.
 - Uma versão nova continua abrindo os arquivos das anteriores. Uma antiga recusa os mais novos.
-- A restauração nunca mistura nem apaga: só em conta sem pacientes, com ids novos.
+- A restauração nunca mistura nem apaga: só em conta sem pacientes, com ids novos. Se a conta já tem perfil, fica o dela.
+- O conteúdo da cópia é o que estava gravado: registro antigo pode não ter os campos novos (`StoredCustomerContent`).
 
 ### Erros
 
@@ -94,6 +95,14 @@ Page / Component → Hook → Use Case → Repository → Supabase
 - Datas e horas são texto local (`AAAA-MM-DD`, `HH:MM`), sem fuso. Toda sessão dura 1 hora e começa em :00 ou :30.
 - Mudou a agenda ou o nome de um paciente? Invalidar `scheduleKeys.all`.
 
+## Perfil e responsável
+
+- O perfil fica em `professional_profiles`, uma linha por conta. A tabela `profiles` é outra: guarda só o nome do cadastro, em texto aberto. Não misturar.
+- `signatureOf` decide o que aparece na assinatura. Sem CRP ativo, não sai registro nem título de psicologia. Nenhuma tela ou documento monta a assinatura por conta própria.
+- CPF e CNPJ são guardados sem pontuação (`normalizeDocument`) e mostrados por `formatDocument`. CNPJ pode ter letras: nunca tratar como número.
+- O responsável continua guardado depois dos 18 anos. A idade que vale é a da data do documento: usar `isMinorOn(nascimento, dia)`, e não a de hoje.
+- Conteúdo cifrado antigo não tem os campos novos: `openCustomerContent` completa com nulo.
+
 ## Demonstração
 
 - `/demo` liga a demonstração na aba (`src/shared/demo/demo-mode.ts`). A escolha vale por carregamento da página.
@@ -101,7 +110,7 @@ Page / Component → Hook → Use Case → Repository → Supabase
 - Todo repository novo precisa da versão demo, com testes. As exceções são `vault-key.repository.ts` e `backup.repository.ts`: na demonstração não há cofre nem cópia. Nenhum caminho da demonstração pode chamar o Supabase.
 - Arquivos demo e testes importam a fábrica (`xxx.supabase.repository.ts`) ou só tipos, nunca `xxx.repository.ts`, porque o client falha sem variáveis de ambiente.
 - Regra de banco repetida em TypeScript exige teste de paridade em `tests/db`.
-- Só dados inventados: e-mails `@exemplo.com` e telefones `(11) 90000-00xx`.
+- Só dados inventados: e-mails `@exemplo.com` e telefones `(11) 90000-00xx`. Sem CPF nem CNPJ: um número válido poderia ser de alguém.
 
 ## Estrutura de pastas
 
@@ -119,6 +128,7 @@ src/
 │   ├── payments/
 │   ├── dashboard/
 │   ├── demo/
+│   ├── profile/
 │   ├── schedule/
 │   ├── session-reports/
 │   └── vault/

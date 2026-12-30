@@ -1,5 +1,14 @@
 import * as yup from "yup";
+import { todayISODate } from "@/features/payments/constants/payment.labels";
 import { BillingPlanType } from "@/shared/types/domain.enums";
+import { isCpf } from "@/shared/utils/document";
+
+const optionalCpf = yup
+  .string()
+  .trim()
+  .optional()
+  .default("")
+  .test("cpf", "Confira o CPF: os números não batem", (value) => !value || isCpf(value));
 
 export const customerFormSchema = yup
   .object({
@@ -8,6 +17,24 @@ export const customerFormSchema = yup
       .trim()
       .required("O nome do paciente é obrigatório")
       .min(3, "O nome deve ter no mínimo 3 caracteres"),
+    birthDate: yup
+      .string()
+      .optional()
+      .default("")
+      .matches(/^\d{4}-\d{2}-\d{2}$/, { message: "Data inválida", excludeEmptyString: true })
+      .test("ano", "Confira o ano de nascimento", (value) => !value || value >= "1900-01-01")
+      .test("futuro", "A data não pode ser no futuro", (value) => !value || value <= todayISODate()),
+    cpf: optionalCpf,
+    guardianName: yup
+      .string()
+      .trim()
+      .optional()
+      .default("")
+      .when("guardianCpf", {
+        is: (cpf?: string) => !!cpf,
+        then: (schema) => schema.required("Informe o nome do responsável"),
+      }),
+    guardianCpf: optionalCpf,
     email: yup
       .string()
       .trim()

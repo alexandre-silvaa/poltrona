@@ -43,6 +43,7 @@ import {
   Moon,
   Sun,
   SunMedium,
+  UserRound,
   Users,
 } from "lucide-react";
 
@@ -208,6 +209,10 @@ export function AppSidebar() {
                   </DropdownMenuRadioGroup>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem render={<Link to="/profile" onClick={closeOnMobile} />}>
+                  <UserRound />
+                  Perfil
+                </DropdownMenuItem>
                 {!isDemo && (
                   <DropdownMenuItem render={<Link to="/vault" onClick={closeOnMobile} />}>
                     <KeyRound />

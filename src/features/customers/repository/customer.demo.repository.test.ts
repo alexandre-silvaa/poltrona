@@ -55,6 +55,19 @@ describe("pacientes na demonstração", () => {
     expect((await list()).pagination.total).toBe(13);
   });
 
+  it("guarda nascimento, CPF e responsável, e apaga quando vêm vazios", async () => {
+    const personal = {
+      birthDate: "2015-05-10",
+      cpf: "11144477735",
+      guardian: { name: "Carla Exemplo", cpf: null },
+    };
+    const { id } = await repository.save({ ...NEW_CUSTOMER, ...personal });
+    expect(await repository.getById(id)).toMatchObject(personal);
+
+    await repository.save(NEW_CUSTOMER, id);
+    expect(await repository.getById(id)).toMatchObject({ birthDate: null, cpf: null, guardian: null });
+  });
+
   it("tira o inativo da contagem e do seletor", async () => {
     const { data } = await list({ search: "Marina" });
     await repository.setActive(data[0].id, false);

@@ -52,14 +52,34 @@ const appointment = (id: string, customer_id: string, weekly_slot_id: string | n
   created_at: "2026-07-01T12:00:00Z",
 });
 
+const profile = {
+  name: "Clara Exemplo",
+  document: null,
+  practice: "PSYCHOANALYSIS" as const,
+  psychologyTitle: null,
+  crp: null,
+  isCrpActive: false,
+  otherTitle: null,
+  otherRegistration: null,
+  serviceName: "Sessão de psicanálise",
+};
+
 const content: BackupContent = {
   customers: [customer("a"), customer("b")],
   plans: [plan("pa", "a"), plan("pb", "b")],
   payments: [payment("1", "a", "pa"), payment("2", "b", null)],
   slots: [slot("sa", "a")],
   appointments: [appointment("x1", "a", "sa"), appointment("x2", "b", null)],
+  profile: { content: profile },
 };
-const empty: BackupContent = { customers: [], plans: [], payments: [], slots: [], appointments: [] };
+const empty: BackupContent = {
+  customers: [],
+  plans: [],
+  payments: [],
+  slots: [],
+  appointments: [],
+  profile: null,
+};
 
 describe("conferência da cópia", () => {
   it("aceita uma cópia inteira e uma conta vazia", () => {
@@ -89,8 +109,10 @@ describe("conferência da cópia", () => {
         ...content,
         customers: [{ ...customer("a"), content: null }, customer("b")],
         payments: [{ ...payment("1", "a", null), unreadable: true }],
+        profile: { content: null },
       }),
-    ).toBe(2);
+    ).toBe(3);
+    expect(countUnreadable(empty)).toBe(0);
   });
 });
 
@@ -99,7 +121,8 @@ describe("ids novos ao restaurar", () => {
     const next = withNewIds(content);
     const text = JSON.stringify(next);
     expect(isConsistent(next)).toBe(true);
-    for (const { id } of Object.values(content).flat()) {
+    const { customers, plans, payments, slots, appointments } = content;
+    for (const { id } of [...customers, ...plans, ...payments, ...slots, ...appointments]) {
       expect(text).not.toContain(`"id":"${id}"`);
       expect(text).not.toContain(`_id":"${id}"`);
     }
@@ -110,5 +133,6 @@ describe("ids novos ao restaurar", () => {
     expect(next.appointments[0]!.weekly_slot_id).toBe(next.slots[0]!.id);
     expect(next.appointments[1]!.weekly_slot_id).toBeNull();
     expect(next.customers[0]!.content).toEqual(content.customers[0]!.content);
+    expect(next.profile).toEqual({ content: profile });
   });
 });

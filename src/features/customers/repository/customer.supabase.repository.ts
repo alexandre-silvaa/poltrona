@@ -11,6 +11,7 @@ import type {
   CustomerOption,
   CustomerWithBillingPlan,
   SaveCustomerDTO,
+  StoredCustomerContent,
 } from "../types/customer.types";
 import { openCustomerContent } from "./customer.content";
 import { byName, findCustomers } from "./customer.query";
@@ -44,10 +45,10 @@ export function createSupabaseCustomerRepository(client: SupabaseClient<Database
   }
 
   /** O que já está guardado. Falha se não abrir: gravar por cima apagaria o original. */
-  async function readContent(id: string): Promise<CustomerContent> {
+  async function readContent(id: string): Promise<StoredCustomerContent> {
     const { data, error } = await client.from("customers").select("sealed").eq("id", id).single();
     if (error) throw error;
-    return vault.unseal<CustomerContent>("customers", id, data.sealed);
+    return vault.unseal<StoredCustomerContent>("customers", id, data.sealed);
   }
 
   async function loadAll({ onlyActive = false } = {}): Promise<CustomerWithBillingPlan[]> {
@@ -111,6 +112,9 @@ export function createSupabaseCustomerRepository(client: SupabaseClient<Database
         // Uma aba aberta na versão anterior não pode apagar campos que ela não conhece.
         ...(id ? await readContent(id) : null),
         name: data.name,
+        birthDate: data.birthDate || null,
+        cpf: data.cpf || null,
+        guardian: data.guardian ?? null,
         email: data.email || null,
         phone: data.phone || null,
         notes: data.notes || null,

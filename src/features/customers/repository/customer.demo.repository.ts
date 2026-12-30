@@ -39,6 +39,9 @@ export function createDemoCustomerRepository(store: DemoStore): CustomerReposito
       const now = new Date().toISOString();
       const fields = {
         name: data.name,
+        birthDate: data.birthDate || null,
+        cpf: data.cpf || null,
+        guardian: data.guardian ?? null,
         email: data.email || null,
         phone: data.phone || null,
         notes: data.notes || null,

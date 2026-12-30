@@ -32,6 +32,35 @@ describe("customerFormSchema", () => {
     ).resolves.toBe(true);
   });
 
+  it("aceita paciente sem nascimento, CPF nem responsável", async () => {
+    await expect(customerFormSchema.validate(VALID)).resolves.toMatchObject({
+      birthDate: "",
+      cpf: "",
+      guardianName: "",
+      guardianCpf: "",
+    });
+  });
+
+  it.each([
+    ["CPF errado", { cpf: "111.444.777-36" }, "Confira o CPF"],
+    ["CPF do responsável errado", { guardianName: "Carla", guardianCpf: "123" }, "Confira o CPF"],
+    ["CPF do responsável sem o nome", { guardianCpf: "111.444.777-35" }, "Informe o nome do responsável"],
+    ["nascimento no futuro", { birthDate: "2999-01-01" }, "A data não pode ser no futuro"],
+    ["ano digitado pela metade", { birthDate: "0201-05-10" }, "Confira o ano"],
+  ])("recusa %s", async (_, change, message) => {
+    await expect(customerFormSchema.validate({ ...VALID, ...change })).rejects.toThrow(message);
+  });
+
+  it("aceita os dados completos de um menor", async () => {
+    const minor = {
+      birthDate: "2015-05-10",
+      cpf: "111.444.777-35",
+      guardianName: "Carla Exemplo",
+      guardianCpf: "12345678909",
+    };
+    await expect(customerFormSchema.isValid({ ...VALID, ...minor })).resolves.toBe(true);
+  });
+
   it("recusa valor negativo", async () => {
     await expect(customerFormSchema.validate({ ...VALID, amount: -1 })).rejects.toThrow(
       "O valor não pode ser negativo",

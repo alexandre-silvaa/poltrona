@@ -1,8 +1,9 @@
-import { addMonths, format, parseISO, subDays, subMonths } from "date-fns";
+import { addMonths, format, parseISO, subDays, subMonths, subYears } from "date-fns";
 import type { Customer } from "@/features/customers/types/customer.types";
 import { todayISODate } from "@/features/payments/constants/payment.labels";
 import { planPayments, toPaidAt } from "@/features/payments/repository/payment.demo.repository";
 import type { PaymentRow } from "@/features/payments/types/payment.types";
+import type { ProfessionalProfile } from "@/features/profile/types/profile.types";
 import type { Appointment, WeeklySlot } from "@/features/schedule/types/schedule.types";
 import type { Tables } from "@/shared/@types/database.types";
 import { AmountMode, BillingPlanType, PaymentMethod, PaymentStatus } from "@/shared/types/domain.enums";
@@ -17,13 +18,28 @@ export type DemoStore = {
   payments: PaymentRow[];
   slots: WeeklySlot[];
   appointments: Appointment[];
+  profile: ProfessionalProfile;
 };
 
 /** Quem atende na demonstração. Não existe no banco. */
 export const DEMO_OWNER_ID = "00000000-0000-4000-8000-000000000000";
 
+const PROFILE: ProfessionalProfile = {
+  name: "Clara Nogueira",
+  document: null,
+  practice: "PSYCHOANALYSIS",
+  psychologyTitle: null,
+  crp: null,
+  isCrpActive: false,
+  otherTitle: null,
+  otherRegistration: null,
+  serviceName: "Sessão de psicanálise",
+};
+
 type Patient = {
   name: string;
+  age?: number;
+  guardian?: string;
   /** Pacote mensal; sem este campo, a sessão é avulsa. */
   sessions?: number;
   amount: number;
@@ -41,16 +57,16 @@ type Patient = {
 
 // Todos inventados.
 const PATIENTS: Patient[] = [
-  { name: "Marina Lopes", sessions: 4, amount: 720, dueDaysAgo: 12, notes: "Prefere confirmar por mensagem." },
-  { name: "Téo Almeida", sessions: 4, amount: 640, dueDaysAgo: 18, notes: "Pagamento feito pela mãe, Carla." },
-  { name: "Helena Cruz", sessions: 4, amount: 800, dueDaysAgo: 3, method: "BANK_TRANSFER" },
+  { name: "Marina Lopes", age: 34, sessions: 4, amount: 720, dueDaysAgo: 12, notes: "Prefere confirmar por mensagem." },
+  { name: "Téo Almeida", age: 11, guardian: "Carla Almeida", sessions: 4, amount: 640, dueDaysAgo: 18, notes: "Pagamento feito pela mãe, Carla." },
+  { name: "Helena Cruz", age: 52, sessions: 4, amount: 800, dueDaysAgo: 3, method: "BANK_TRANSFER" },
   { name: "João Prado", sessions: 2, amount: 360, dueDaysAgo: 5, late: true },
-  { name: "Lia Campos", sessions: 4, amount: 600, dueDaysAgo: 21 },
+  { name: "Lia Campos", age: 27, sessions: 4, amount: 600, dueDaysAgo: 21 },
   { name: "Caio Dias", sessions: 2, amount: 340, dueDaysAgo: 24, method: "CASH", noEmail: true },
   { name: "Otto Lima", sessions: 4, amount: 680, dueDaysAgo: 26, notGenerated: true },
   { name: "Davi Rocha", sessions: 4, amount: 720, dueDaysAgo: 28, notGenerated: true },
   { name: "Nina Sá", sessions: 4, amount: 600, dueDaysAgo: 9, inactive: true, notes: "Pausou o atendimento." },
-  { name: "Rafael Nunes", amount: 200 },
+  { name: "Rafael Nunes", age: 41, amount: 200 },
   { name: "Bruna Reis", amount: 180 },
   { name: "Alice Melo", amount: 190, method: "CREDIT_CARD", noEmail: true },
 ];
@@ -72,6 +88,7 @@ export function createDemoStore(today: string): DemoStore {
     payments: [],
     slots: [],
     appointments: [],
+    profile: { ...PROFILE },
   };
 
   const addPayment = (
@@ -109,6 +126,12 @@ export function createDemoStore(today: string): DemoStore {
       id: uuid(1, index + 1),
       owner_id: DEMO_OWNER_ID,
       name: patient.name,
+      birthDate: patient.age
+        ? toISODate(subDays(subYears(now, patient.age), 40 + index * 23))
+        : null,
+      // Sem CPF: um número válido poderia ser de alguém.
+      cpf: null,
+      guardian: patient.guardian ? { name: patient.guardian, cpf: null } : null,
       email: patient.noEmail ? null : toEmail(patient.name),
       phone: `(11) 90000-00${String(index + 1).padStart(2, "0")}`,
       notes: patient.notes ?? null,

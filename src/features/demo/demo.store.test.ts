@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createDemoPaymentRepository } from "@/features/payments/repository/payment.demo.repository";
 import { overlaps } from "@/features/schedule/lib/day-layout";
 import { createDemoScheduleRepository } from "@/features/schedule/repository/schedule.demo.repository";
+import { isMinorOn } from "@/shared/utils/age";
 import { createDemoStore } from "./demo.store";
 
 describe.each(["2026-12-01", "2026-12-31", "2027-02-28", "2028-02-29"])(
@@ -40,6 +41,20 @@ describe("pacientes da demonstração", () => {
       if (email) expect(email).toMatch(/@exemplo\.com$/);
       if (phone) expect(phone).toMatch(/^\(11\) 90000-00\d{2}$/);
     }
+  });
+});
+
+describe.each(["2026-12-28", "2028-02-29"])("cadastros da demonstração em %s", (today) => {
+  const { customers } = createDemoStore(today);
+
+  it("só o menor de idade tem responsável", () => {
+    const minors = customers.filter(({ birthDate }) => birthDate && isMinorOn(birthDate, today));
+    expect(minors.map(({ name }) => name)).toEqual(["Téo Almeida"]);
+    expect(customers.filter(({ guardian }) => guardian)).toEqual(minors);
+  });
+
+  it("não têm CPF: um número válido poderia ser de alguém", () => {
+    expect(customers.every(({ cpf, guardian }) => !cpf && !guardian?.cpf)).toBe(true);
   });
 });
 

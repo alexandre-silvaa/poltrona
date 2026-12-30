@@ -5,7 +5,15 @@ import { createSupabaseCustomerRepository } from "./customer.supabase.repository
 
 type Vault = Awaited<ReturnType<typeof createOpenVault>>;
 
-const content = { name: "Marina Lopes", email: "marina@exemplo.com", phone: null, notes: "Prefere manhã." };
+const content = {
+  name: "Marina Lopes",
+  birthDate: "2015-05-10",
+  cpf: "11144477735",
+  guardian: { name: "Carla Exemplo", cpf: "12345678909" },
+  email: "marina@exemplo.com",
+  phone: null,
+  notes: "Prefere manhã.",
+};
 const input: SaveCustomerDTO = {
   ...content,
   phone: "",
@@ -55,14 +63,14 @@ describe("salvar paciente", () => {
     expect(body.p_is_new).toBe(true);
     expect(body.p_customer_id).toMatch(/^[0-9a-f-]{36}$/);
     expect(await vault.unseal("customers", body.p_customer_id!, body.p_sealed!)).toEqual(content);
-    expect(sent()).not.toMatch(/marina|lopes|manhã/i);
+    expect(sent()).not.toMatch(/marina|lopes|manhã|carla|2015-05|11144477735|12345678909/i);
     expect(saved).toMatchObject({ id: body.p_customer_id, name: "Marina Lopes", phone: null });
     expect(saved).not.toHaveProperty("sealed");
   });
 
   it("altera mantendo o id e os campos que esta versão não conhece", async () => {
     const vault = await createOpenVault();
-    const sealed = await vault.seal("customers", "c1", { ...content, name: "Antigo", guardian: { name: "Rosa" } });
+    const sealed = await vault.seal("customers", "c1", { ...content, name: "Antigo", futuro: { x: 1 } });
     const { client, requests } = createFakeSupabase(({ method, body }) => ({
       rows: { id: "c1", sealed: method === "POST" ? (body as { p_sealed: string }).p_sealed : sealed },
     }));
@@ -73,7 +81,7 @@ describe("salvar paciente", () => {
     expect(body).toMatchObject({ p_customer_id: "c1", p_is_new: false });
     expect(await vault.unseal("customers", "c1", body.p_sealed!)).toEqual({
       ...content,
-      guardian: { name: "Rosa" },
+      futuro: { x: 1 },
     });
   });
 
@@ -120,6 +128,15 @@ describe("listar pacientes", () => {
     expect(sent()).not.toMatch(/joao/i);
   });
 
+  it("abre um registro gravado antes de existirem nascimento, CPF e responsável", async () => {
+    const vault = await createOpenVault();
+    const old = { name: "Marina Lopes", email: null, phone: null, notes: null };
+    const row = await rowOf(vault, "1", "", { sealed: await vault.seal("customers", "1", old) });
+    const { client } = createFakeSupabase(() => ({ rows: [row] }));
+    const { data } = await createSupabaseCustomerRepository(client, vault).list(page());
+    expect(data[0]).toMatchObject({ ...old, birthDate: null, cpf: null, guardian: null });
+  });
+
   it("junta todas as páginas do servidor antes de procurar", async () => {
     const vault = await createOpenVault();
     const rows = await Promise.all(
@@ -148,6 +165,9 @@ describe("listar pacientes", () => {
     expect(data.find(({ id }) => id === "1")).not.toHaveProperty("unreadable");
     expect(data.find(({ id }) => id === "2")).toMatchObject({
       name: "Registro que não abre",
+      birthDate: null,
+      cpf: null,
+      guardian: null,
       email: null,
       notes: null,
       unreadable: true,
