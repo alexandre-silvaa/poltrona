@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+import { ReceiptDialog } from "@/features/receipts/components/receipt-dialog";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
   Table,
@@ -63,6 +64,7 @@ export function PaymentsList({
   const [editing, setEditing] = useState<Payment | null>(null);
   const [paying, setPaying] = useState<Payment | null>(null);
   const [canceling, setCanceling] = useState<Payment | null>(null);
+  const [receiving, setReceiving] = useState<Payment | null>(null);
   const cancelPayment = useCancelPayment();
   const reopenPayment = useReopenPayment();
 
@@ -74,6 +76,8 @@ export function PaymentsList({
         return setEditing(payment);
       case "cancel":
         return setCanceling(payment);
+      case "receipt":
+        return setReceiving(payment);
       case "reopen":
         return reopenPayment.mutate(payment.id);
     }
@@ -226,6 +230,8 @@ export function PaymentsList({
       </div>
 
       <MarkAsPaidDialog payment={paying} onOpenChange={(open) => !open && setPaying(null)} />
+
+      <ReceiptDialog payment={receiving} onOpenChange={(open) => !open && setReceiving(null)} />
 
       <PaymentFormDialog
         open={!!editing}

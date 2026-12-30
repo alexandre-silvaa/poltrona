@@ -31,6 +31,18 @@ const paymentRow = (id: string, change: object = {}) => ({
   ...change,
 });
 
+/** Servidor com uma cobrança, que devolve o que foi gravado por último. */
+function serve(initial: string | null) {
+  let sealed = initial;
+  const { client, requests, sent } = createFakeSupabase(({ method, body }) => {
+    if (method !== "GET") sealed = (body as { sealed: string | null }).sealed;
+    return { rows: { id: "x", ...(body as object), sealed } };
+  });
+  const writes = () =>
+    requests.filter(({ method }) => method !== "GET").map(({ body }) => (body as { sealed: string | null }).sealed);
+  return { client, writes, sent };
+}
+
 describe("gravar cobrança", () => {
   it("cifra a observação e grava na conta dona do cofre", async () => {
     const vault = await createOpenVault();
@@ -47,19 +59,58 @@ describe("gravar cobrança", () => {
 
   it("deixa vazio quando não há observação", async () => {
     const vault = await createOpenVault();
-    const { client, requests } = createFakeSupabase(({ body }) => ({ rows: { id: "x", ...(body as object) } }));
+    const { client, writes } = serve(null);
     const repository = createSupabasePaymentRepository(client, vault);
     await repository.create({ ...input, notes: null });
     await repository.update("x", { ...input, notes: null });
-    expect(requests.map(({ body }) => (body as { sealed: unknown }).sealed)).toEqual([null, null]);
+    expect(writes()).toEqual([null, null]);
   });
 
   it("cifra de novo ao alterar", async () => {
     const vault = await createOpenVault();
-    const { client, requests } = createFakeSupabase(({ body }) => ({ rows: { id: "x", ...(body as object) } }));
+    const { client, writes } = serve(null);
     await createSupabasePaymentRepository(client, vault).update("x", input);
-    const { sealed } = requests[0]!.body as { sealed: string };
-    expect(await vault.unseal("payments", "x", sealed)).toEqual({ notes: input.notes });
+    expect(await vault.unseal("payments", "x", writes()[0]!)).toEqual({ notes: input.notes });
+  });
+});
+
+describe("número do recibo", () => {
+  it("guarda cifrado, sem perder a observação", async () => {
+    const vault = await createOpenVault();
+    const { client, writes, sent } = serve(await vault.seal("payments", "x", { notes: "Em dinheiro" }));
+    const saved = await createSupabasePaymentRepository(client, vault).saveReceiptNumber("x", 4711);
+    expect(await vault.unseal("payments", "x", writes()[0]!)).toEqual({ notes: "Em dinheiro", receiptNumber: 4711 });
+    expect(saved).toMatchObject({ notes: "Em dinheiro", receiptNumber: 4711 });
+    expect(sent()).not.toMatch(/4711/);
+  });
+
+  it("continua na cobrança depois de editar, até quando a observação sai", async () => {
+    const vault = await createOpenVault();
+    const { client, writes } = serve(await vault.seal("payments", "x", { notes: "Antiga", receiptNumber: 10 }));
+    await createSupabasePaymentRepository(client, vault).update("x", { ...input, notes: null });
+    expect(await vault.unseal("payments", "x", writes()[0]!)).toEqual({ notes: null, receiptNumber: 10 });
+  });
+
+  it("não grava por cima do que não abre", async () => {
+    const vault = await createOpenVault();
+    const { client, writes } = serve(await vault.seal("payments", "outra", { notes: "De outra cobrança" }));
+    const repository = createSupabasePaymentRepository(client, vault);
+    await expect(repository.saveReceiptNumber("x", 1)).rejects.toMatchObject({ code: "vault_unreadable" });
+    await expect(repository.update("x", input)).rejects.toMatchObject({ code: "vault_unreadable" });
+    expect(writes()).toEqual([]);
+  });
+
+  it("lista os números já usados e ignora cobrança sem recibo ou que não abre", async () => {
+    const vault = await createOpenVault();
+    const rows = [
+      { id: "a", sealed: await vault.seal("payments", "a", { notes: null, receiptNumber: 10 }) },
+      { id: "b", sealed: await vault.seal("payments", "b", { notes: "Sem recibo" }) },
+      { id: "c", sealed: await vault.seal("payments", "outra", { notes: null, receiptNumber: 99 }) },
+    ];
+    const { client } = createFakeSupabase(() => ({ rows }));
+    expect(await createSupabasePaymentRepository(client, vault).listReceiptNumbers()).toEqual([
+      { paymentId: "a", number: 10 },
+    ]);
   });
 });
 

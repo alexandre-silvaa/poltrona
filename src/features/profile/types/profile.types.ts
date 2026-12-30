@@ -21,6 +21,12 @@ export type ProfessionalProfile = {
   otherRegistration: string | null;
   /** Como o atendimento é chamado: "Sessão de psicanálise". */
   serviceName: string;
+  /** Daqui para baixo, campos da 0.9.0: faltam no perfil gravado antes dela. */
+  psychoanalysisRegistration?: string | null;
+  /** "Campinas/SP": sai no texto e na data do recibo. */
+  city?: string | null;
+  /** PNG pequeno, como `data:`. */
+  logo?: string | null;
 };
 
 /** `content` nulo: existe um perfil, mas ele não abre com a chave do cofre. */

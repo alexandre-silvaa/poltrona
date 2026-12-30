@@ -15,6 +15,7 @@ import type {
   PaymentFilters,
   PaymentRow,
   PaymentSummary,
+  ReceiptNumber,
   SavePaymentDTO,
 } from "../types/payment.types";
 
@@ -56,6 +57,15 @@ export function createSupabasePaymentRepository(client: SupabaseClient<Database>
 
   async function sealNotes(id: string, notes: string | null): Promise<string | null> {
     return notes ? vault.seal("payments", id, { notes } satisfies PaymentContent) : null;
+  }
+
+  /** Junta com o que já está guardado. Falha se não abrir, para não apagar o original. */
+  async function resealContent(id: string, change: Partial<PaymentContent>): Promise<string | null> {
+    const { data, error } = await client.from("payments").select("sealed").eq("id", id).single();
+    if (error) throw error;
+    const stored = data.sealed ? await vault.unseal<PaymentContent>("payments", id, data.sealed) : { notes: null };
+    const content: PaymentContent = { ...stored, ...change };
+    return Object.values(content).some((value) => value !== null) ? vault.seal("payments", id, content) : null;
   }
 
   /** O servidor não conhece os nomes: a busca vira uma lista de pacientes. */
@@ -250,7 +260,7 @@ export function createSupabasePaymentRepository(client: SupabaseClient<Database>
           amount: data.amount,
           due_date: data.dueDate,
           payment_method: data.method,
-          sealed: await sealNotes(id, data.notes),
+          sealed: await resealContent(id, { notes: data.notes }),
         })
         .eq("id", id)
         .select()
@@ -271,6 +281,40 @@ export function createSupabasePaymentRepository(client: SupabaseClient<Database>
           paid_at: toPaidAtTimestamp(data.paidOn),
           payment_method: data.method,
         })
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) {
+        throw error;
+      }
+
+      return toPaymentRow(payment);
+    },
+
+    /** Os números de recibo já usados. Só existem abertos aqui: o servidor não os conhece. */
+    async listReceiptNumbers(): Promise<ReceiptNumber[]> {
+      const rows = await fetchAll((from, to) =>
+        client
+          .from("payments")
+          .select("id, sealed", { count: "exact" })
+          .not("sealed", "is", null)
+          .order("id")
+          .range(from, to),
+      );
+      const numbers = await Promise.all(
+        rows.map(async ({ id, sealed }) => {
+          const content = sealed && (await vault.tryUnseal<PaymentContent>("payments", id, sealed));
+          return content && content.receiptNumber ? [{ paymentId: id, number: content.receiptNumber }] : [];
+        }),
+      );
+      return numbers.flat();
+    },
+
+    async saveReceiptNumber(id: string, receiptNumber: number): Promise<PaymentRow> {
+      const { data: payment, error } = await client
+        .from("payments")
+        .update({ sealed: await resealContent(id, { receiptNumber }) })
         .eq("id", id)
         .select()
         .single();

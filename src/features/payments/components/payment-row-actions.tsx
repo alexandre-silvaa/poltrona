@@ -1,4 +1,4 @@
-import { Ban, CheckCircle2, Edit2, MoreHorizontal, Undo2 } from "lucide-react";
+import { Ban, CheckCircle2, Edit2, MoreHorizontal, ReceiptText, Undo2 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,
@@ -10,7 +10,7 @@ import {
 import { cn } from "@/shared/lib/utils";
 import type { Payment } from "../types/payment.types";
 
-export type PaymentAction = "markAsPaid" | "edit" | "cancel" | "reopen";
+export type PaymentAction = "markAsPaid" | "edit" | "cancel" | "reopen" | "receipt";
 
 interface PaymentRowActionsProps {
   payment: Payment;
@@ -73,10 +73,21 @@ export function PaymentRowActions({
               </DropdownMenuItem>
             </>
           ) : (
-            <DropdownMenuItem onClick={() => onAction("reopen", payment)}>
-              <Undo2 />
-              {payment.displayStatus === "PAID" ? "Desfazer pagamento" : "Reabrir cobrança"}
-            </DropdownMenuItem>
+            <>
+              {payment.displayStatus === "PAID" && (
+                <DropdownMenuItem
+                  disabled={payment.unreadable || !payment.customer}
+                  onClick={() => onAction("receipt", payment)}
+                >
+                  <ReceiptText />
+                  Emitir recibo
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={() => onAction("reopen", payment)}>
+                <Undo2 />
+                {payment.displayStatus === "PAID" ? "Desfazer pagamento" : "Reabrir cobrança"}
+              </DropdownMenuItem>
+            </>
           )}
         </DropdownMenuContent>
       </DropdownMenu>

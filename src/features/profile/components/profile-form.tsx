@@ -8,6 +8,7 @@ import { PRACTICE_LABELS } from "../constants/practice.labels";
 import { useProfileForm } from "../hooks/use-profile-form";
 import { toProfile } from "../lib/form-values";
 import { PRACTICES, type Practice, type ProfessionalProfile } from "../types/profile.types";
+import { LogoField } from "./logo-field";
 import { SignaturePreview } from "./signature-preview";
 
 interface ProfileFormProps {
@@ -69,6 +70,18 @@ export function ProfileForm({ profile, accountName }: ProfileFormProps) {
                 </NativeSelectOption>
               ))}
             </SelectField>
+
+            {values.practice === "PSYCHOANALYSIS" && (
+              <AuthField
+                id="profile-psychoanalysis-registration"
+                label="Registro profissional"
+                hint="Opcional. Sai como você escrever."
+                autoComplete="off"
+                disabled={isSaving}
+                error={errors.psychoanalysisRegistration?.message}
+                {...register("psychoanalysisRegistration")}
+              />
+            )}
 
             {values.practice === "PSYCHOLOGY" && (
               <SelectField
@@ -132,7 +145,7 @@ export function ProfileForm({ profile, accountName }: ProfileFormProps) {
             )}
           </Section>
 
-          <Section title="Atendimento">
+          <Section title="Recibo">
             <AuthField
               id="profile-service-name"
               label="Nome do atendimento"
@@ -140,6 +153,20 @@ export function ProfileForm({ profile, accountName }: ProfileFormProps) {
               disabled={isSaving}
               error={errors.serviceName?.message}
               {...register("serviceName")}
+            />
+            <AuthField
+              id="profile-city"
+              label="Cidade e estado"
+              hint="Opcional. Como em Campinas/SP."
+              autoComplete="off"
+              disabled={isSaving}
+              error={errors.city?.message}
+              {...register("city")}
+            />
+            <LogoField
+              logo={values.logo ?? ""}
+              disabled={isSaving}
+              onChange={(logo) => form.setValue("logo", logo, { shouldDirty: true })}
             />
           </Section>
 

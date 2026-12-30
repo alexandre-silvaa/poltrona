@@ -62,6 +62,12 @@ describe("pagamentos na demonstração", () => {
     expect(await repository.generateForMonth("2027-01-01")).toBe(0);
   });
 
+  it("guarda o número do recibo na cobrança", async () => {
+    const [payment] = (await list({ status: "PAID" })).data;
+    await repository.saveReceiptNumber(payment.id, 7);
+    expect(await repository.listReceiptNumbers()).toEqual([{ paymentId: payment.id, number: 7 }]);
+  });
+
   it("cria e edita uma cobrança", async () => {
     const [customer] = store.customers;
     const data = {

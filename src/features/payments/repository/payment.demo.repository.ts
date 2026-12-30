@@ -179,6 +179,9 @@ export function createDemoPaymentRepository(
         paid_at: toPaidAt(paidOn),
         payment_method: method,
       }),
+    listReceiptNumbers: async () =>
+      store.payments.flatMap(({ id, receiptNumber }) => (receiptNumber ? [{ paymentId: id, number: receiptNumber }] : [])),
+    saveReceiptNumber: async (id, receiptNumber) => change(id, { receiptNumber }),
     cancel: async (id) => change(id, { status: PaymentStatus.CANCELED, paid_at: null }),
     reopen: async (id) => change(id, { status: PaymentStatus.PENDING, paid_at: null }),
   };

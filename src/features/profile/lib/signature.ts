@@ -8,7 +8,9 @@ export type Signature = { name: string; title: string | null; registration: stri
  */
 export function signatureOf(profile: ProfessionalProfile): Signature {
   const { name, practice } = profile;
-  if (practice === "PSYCHOANALYSIS") return { name, title: "Psicanalista", registration: null };
+  if (practice === "PSYCHOANALYSIS") {
+    return { name, title: "Psicanalista", registration: profile.psychoanalysisRegistration ?? null };
+  }
   if (practice === "OTHER") {
     return { name, title: profile.otherTitle, registration: profile.otherRegistration };
   }
