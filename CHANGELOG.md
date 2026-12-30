@@ -2,6 +2,26 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. A numeração segue o [versionamento semântico](https://semver.org/lang/pt-BR/). A `1.0.0` sai quando o Poltrona estiver pronto para dados reais de pacientes, com o cofre cifrado e a cópia de segurança.
 
+## 0.9.0 (30/12/2026)
+
+### Novo
+
+- **Recibo em PDF e em Word**, a partir de uma cobrança paga, com prévia antes de baixar. Traz valor por extenso, forma de pagamento e datas das sessões.
+- As sessões pagas já vêm marcadas e podem ser trocadas. O texto do atendimento também.
+- O número é sugerido em sequência, pode ser alterado e não se repete. Emitir de novo mantém o mesmo.
+- Se o paciente era menor de idade no dia do pagamento, o recibo sai no nome do responsável.
+- O perfil ganhou registro profissional para psicanálise, cidade e logotipo.
+- Psicologia com CRP ativo: aviso de que a Receita Federal exige o Receita Saúde, com um botão que copia os dados que ele pede.
+
+### Privacidade
+
+- O recibo é feito no navegador e não é enviado a lugar nenhum. O número, a cidade e o logotipo ficam cifrados.
+- O arquivo baixado sai sem cifra, com nome e CPF. O nome do arquivo não traz o do paciente.
+
+### Atenção ao atualizar
+
+- Não tem migration.
+
 ## 0.8.0 (30/12/2026)
 
 ### Novo

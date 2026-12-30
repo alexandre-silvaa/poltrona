@@ -14,6 +14,10 @@ Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vist
 | --- | --- |
 | ![Agenda com as sessões de segunda a sexta, cada uma no seu horário](docs/imagens/agenda.png) | ![Editor da evolução, com a barra de formatação e o texto de uma sessão](docs/imagens/evolucao.png) |
 
+| Recibo |
+| --- |
+| ![Recibo com número, valor por extenso e datas das sessões, em prévia antes de baixar](docs/imagens/recibo.png) |
+
 <img src="docs/imagens/celular.png" alt="Tela Hoje no celular, no tema escuro" width="260">
 
 ## O que faz
@@ -22,8 +26,9 @@ Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vist
 - **Pacientes:** cadastro com plano de cobrança (pacote mensal ou sessão avulsa), responsável quando é menor de idade, busca, filtros e inativação sem perder o histórico.
 - **Evolução das sessões:** texto formatado, salvo sozinho enquanto a pessoa escreve. A concluída pode ser corrigida, e cada correção guarda o texto anterior.
 - **Cobranças:** gera as do mês a partir dos planos, registra pagamento, cancela e reabre.
+- **Recibos:** em PDF e em Word, a partir de uma cobrança paga, com valor por extenso, datas das sessões, numeração e logotipo. Paciente menor de idade sai no nome do responsável.
 - **Hoje:** as sessões do dia, as evoluções que faltam escrever, o recebido no mês, o que está a receber, em atraso e os próximos vencimentos, com o registro ali mesmo.
-- **Perfil:** nome, documento, atuação e registro de quem atende, com prévia da assinatura.
+- **Perfil:** nome, documento, atuação, registro, cidade e logotipo de quem atende, com prévia da assinatura.
 - **Cofre:** os dados pessoais e as observações dos pacientes, as evoluções e o perfil de quem atende são cifrados no navegador, com uma frase que só a pessoa conhece. Veja [Como o cofre funciona](#como-o-cofre-funciona).
 - **Cópia de segurança:** um arquivo cifrado com tudo o que está na conta, que pode ser restaurado em outra conta.
 - **Demonstração:** o sistema inteiro com dados inventados, sem login.
@@ -65,6 +70,7 @@ Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vist
 - **Aparelho invadido é cofre aberto.** Um programa malicioso no computador lê a tela e o teclado.
 - **A frase antiga continua abrindo.** As cópias antigas da chave não são apagadas, para que alguém com o login não consiga destruir o acesso do dono. Se a frase vazar, a senha da conta também precisa ser trocada.
 - **O login ainda permite estragar.** Quem descobrir a senha da conta não lê os pacientes, mas pode gravar por cima deles, e não há histórico para desfazer. A exceção é a evolução concluída, que guarda as versões anteriores.
+- **O recibo baixado não é cifrado.** O arquivo traz nome e CPF e fica na pasta de downloads do aparelho.
 - **Trancar descarta o formulário que não foi salvo.** Vale para a tranca por falta de uso também. A evolução é a exceção: o texto volta quando o cofre abre.
 - **O servidor pode esconder ou voltar no tempo.** Ele não lê nem falsifica um conteúdo, mas pode devolver uma versão anterior dele.
 - **Sem a frase e sem o código, não há recuperação.** Nem para quem administra, nem com a cópia de segurança.
@@ -140,7 +146,6 @@ npm run dev
 
 Planejado, ainda não existe:
 
-1. **Recibos** em PDF e DOCX, inclusive com responsável.
-2. **Aparelhos autorizados** e frase do cofre recuperada por e-mail.
+- **Aparelhos autorizados** e frase do cofre recuperada por e-mail.
 
 O desenho completo está em [docs/superpowers/specs](docs/superpowers/specs/2026-12-28-poltrona-design.md).

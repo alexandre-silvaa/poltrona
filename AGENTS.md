@@ -8,11 +8,11 @@ Leia este arquivo antes de analisar ou alterar código.
 
 Poltrona é uma aplicação React para quem atende por conta própria controlar agenda, pacientes, evolução das sessões e pagamentos. Chamava-se Psi Payments.
 
-Estado atual: login e cadastro, pacientes, cobranças, agenda, evolução das sessões, tela Hoje, perfil profissional, cofre cifrado, cópia de segurança e demonstração sem login implementados. Recibos são planejados: o desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer na interface mais do que o cofre faz (ver "O que o cofre não resolve" no README).
+Estado atual: login e cadastro, pacientes, cobranças, agenda, evolução das sessões, tela Hoje, perfil profissional, recibo em PDF e Word, cofre cifrado, cópia de segurança e demonstração sem login implementados. Aparelhos autorizados e frase recuperada por e-mail são planejados: o desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer na interface mais do que o cofre faz (ver "O que o cofre não resolve" no README).
 
 Na interface: "paciente", "cobrança", "registrar pagamento", "sessão", "horário fixo", "evolução". Um nome só para cada ação, do botão ao aviso.
 
-Stack: React, TypeScript, Vite, npm, Tailwind CSS v4, shadcn/ui, Base UI, Vega, Lucide, React Router, TanStack Query, Supabase, React Hook Form, Yup, `@hookform/resolvers`, Tiptap, date-fns e Sonner. Não usar Zod.
+Stack: React, TypeScript, Vite, npm, Tailwind CSS v4, shadcn/ui, Base UI, Vega, Lucide, React Router, TanStack Query, Supabase, React Hook Form, Yup, `@hookform/resolvers`, Tiptap, `@cantoo/pdf-lib`, `docx`, date-fns e Sonner. Não usar Zod.
 
 ## Regras gerais
 
@@ -106,13 +106,24 @@ Page / Component → Hook → Use Case → Repository → Supabase
 - O que o servidor não confirmou fica cifrado no `localStorage` (`poltrona-nota:`). É o único conteúdo do cofre que pode ir para o armazenamento do navegador, e sai com a confirmação.
 - `spellcheck="false"` fica no `<html>`: o corretor avançado dos navegadores manda o texto para fora. Não religar em campo nenhum.
 
+## Recibo
+
+- `receiptOf` monta o recibo inteiro. Prévia, PDF e Word só desenham o que ela devolve: nenhum dos três escreve texto próprio.
+- `receipt-pdf.ts` e `receipt-docx.ts` são carregados no clique. Importar qualquer um deles em outro lugar põe a biblioteca no arquivo principal.
+- O número fica no `sealed` da cobrança. Gravar a observação mescla com o que está guardado (`resealContent`); nunca cifrar só a observação em uma cobrança que já existe.
+- Primeiro grava o número, depois entrega o arquivo.
+- O texto não declara como realizada a sessão que ainda vai acontecer, nem usa "inscrito" ou "inscrita".
+- A fonte do PDF não tem todas as letras. A que falta vira erro (`ReceiptLetterError`), nunca troca.
+- Exemplos em teste, imagem e documento são sempre inventados.
+
 ## Perfil e responsável
 
 - O perfil fica em `professional_profiles`, uma linha por conta. A tabela `profiles` é outra: guarda só o nome do cadastro, em texto aberto. Não misturar.
 - `signatureOf` decide o que aparece na assinatura. Sem CRP ativo, não sai registro nem título de psicologia. Nenhuma tela ou documento monta a assinatura por conta própria.
 - CPF e CNPJ são guardados sem pontuação (`normalizeDocument`) e mostrados por `formatDocument`. CNPJ pode ter letras: nunca tratar como número.
 - O responsável continua guardado depois dos 18 anos. A idade que vale é a da data do documento: usar `isMinorOn(nascimento, dia)`, e não a de hoje.
-- Conteúdo cifrado antigo não tem os campos novos: `openCustomerContent` completa com nulo.
+- Conteúdo cifrado antigo não tem os campos novos: `openCustomerContent` completa com nulo. No perfil, os campos da 0.9.0 são opcionais no tipo.
+- O logotipo é um PNG reduzido por `readLogo`: o perfil inteiro, cifrado, precisa caber em 100 mil letras.
 
 ## Demonstração
 
