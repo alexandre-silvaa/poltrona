@@ -1,6 +1,32 @@
 # Versões
 
-O que mudou em cada versão, da mais nova para a mais antiga. A numeração segue o [versionamento semântico](https://semver.org/lang/pt-BR/). A `1.0.0` sai quando o Poltrona estiver pronto para dados reais de pacientes, com o cofre cifrado e a cópia de segurança.
+O que mudou em cada versão, da mais nova para a mais antiga. A numeração segue o [versionamento semântico](https://semver.org/lang/pt-BR/). A `1.0.0` é a primeira para dados reais de pacientes.
+
+## 1.0.0 (30/12/2026)
+
+Primeira versão para dados reais de pacientes, depois de uma revisão de segurança do banco, do login, do cofre e da publicação. Siga "Antes de usar com pacientes de verdade" no README.
+
+### Segurança
+
+- Trocar o e-mail da conta desfaz a autorização dos aparelhos. Antes, quem pegasse um aparelho com a conta conectada poderia trocar o e-mail e receber o código no próprio.
+- As tabelas mais antigas só liberam o que o aplicativo usa, e nada para quem não entrou. O RLS já impedia o acesso; agora são duas barreiras.
+- Plano, situação e forma de pagamento só aceitam valores conhecidos: um erro no código não grava texto livre neles.
+- A página não pode ser alcançada por outro site aberto a partir dela.
+
+### Novo
+
+- `supabase/checks/security.sql`: confere o banco publicado, sem alterar nada, e diz o que está errado.
+
+### Corrigido
+
+- Sair da conta sem internet e com o login vencido deixava a sessão no navegador. Agora sai sempre.
+- A tela que cria a frase orienta a recusar quando o navegador oferecer para salvá-la.
+- Saiu uma dependência que não era usada.
+
+### Atenção ao atualizar
+
+- Aplique a migration `20261230230000_security_review.sql` **antes** de publicar o site.
+- Aparelhos autorizados na 0.10.0 precisam ser autorizados de novo, com a frase.
 
 ## 0.10.0 (30/12/2026)
 

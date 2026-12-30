@@ -33,5 +33,7 @@ describe("cabeçalhos da hospedagem", () => {
     expect(policies[0]).toContain("frame-ancestors 'none'");
     expect(valuesOf(url, "X-Content-Type-Options")).toEqual(["nosniff"]);
     expect(valuesOf(url, "Referrer-Policy")).toEqual(["no-referrer"]);
+    // Uma página que abra ou seja aberta por outro site não alcança esta aba.
+    expect(valuesOf(url, "Cross-Origin-Opener-Policy")).toEqual(["same-origin"]);
   });
 });

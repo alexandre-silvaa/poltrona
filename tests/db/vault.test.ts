@@ -139,12 +139,14 @@ describe("o banco só guarda conteúdo cifrado", () => {
   it("não sobrou coluna de texto aberto", async () => {
     const { rows } = await db.query(
       `select table_name, column_name from information_schema.columns
-       where table_schema = 'public' and column_name in ('name', 'email', 'phone', 'notes')
+       where table_schema = 'public' and column_name in ('name', 'email', 'account_email', 'phone', 'notes')
        order by 1, 2`,
     );
-    // O nome de quem usa, vindo do cadastro, e o do navegador ("Chrome no Windows").
+    // De quem usa, e nunca de paciente: o nome do cadastro, o e-mail da conta e o do
+    // navegador ("Chrome no Windows").
     expect(rows).toEqual([
       { table_name: "profiles", column_name: "name" },
+      { table_name: "vault_devices", column_name: "account_email" },
       { table_name: "vault_devices", column_name: "name" },
     ]);
   });

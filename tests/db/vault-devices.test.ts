@@ -14,11 +14,23 @@ beforeAll(async () => {
 
 type Device = { id?: string; name?: string; sealed?: string; serverPart?: string };
 
+const EMAIL = "ana@exemplo.com";
+
+/** Executa com os dados que o Supabase põe no token do login. */
+function queryWithToken<T>(user: string, token: Record<string, unknown>, sql: string, params: unknown[]) {
+  return db.transaction(async (tx) => {
+    await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [user]);
+    await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: user, ...token })]);
+    await tx.exec("set local role authenticated");
+    return (await tx.query<T>(sql, params)).rows;
+  });
+}
+
 async function authorize(user: string, device: Device = {}) {
   const id = device.id ?? crypto.randomUUID();
-  await queryAs(
-    db,
+  await queryWithToken(
     user,
+    { email: EMAIL },
     "insert into public.vault_devices (id, name, sealed, server_part) values ($1, $2, $3, $4)",
     [id, device.name ?? "Chrome no Windows", device.sealed ?? SEALED_KEY, device.serverPart ?? SERVER_PART],
   );
@@ -28,14 +40,8 @@ async function authorize(user: string, device: Device = {}) {
 const secondsAgo = (seconds: number) => Math.floor(Date.now() / 1000) - seconds;
 
 /** Pede a parte do servidor com o login feito da maneira dada. */
-async function release(user: string, deviceId: string, amr: unknown) {
-  return db.transaction(async (tx) => {
-    await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [user]);
-    await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: user, amr })]);
-    await tx.exec("set local role authenticated");
-    return (await tx.query("select * from public.release_vault_device($1)", [deviceId])).rows;
-  });
-}
+const release = (user: string, deviceId: string, amr: unknown, email: string | undefined = EMAIL) =>
+  queryWithToken(user, { amr, email }, "select * from public.release_vault_device($1)", [deviceId]);
 
 const byCode = (seconds: number) => [{ method: "otp", timestamp: secondsAgo(seconds) }];
 
@@ -124,6 +130,39 @@ describe("parte do servidor", () => {
   it("não sai para outra conta, mesmo com código recente", async () => {
     const id = await authorize(ANA);
     expect(await release(BIA, id, byCode(5))).toEqual([]);
+  });
+
+  it("não sai se o e-mail da conta mudou depois da autorização", async () => {
+    // Quem pega o aparelho conectado poderia trocar o e-mail e receber o código no próprio.
+    const id = await authorize(ANA);
+    expect(await release(ANA, id, byCode(5), "outra@exemplo.com")).toEqual([]);
+    expect(await release(ANA, id, byCode(5))).toHaveLength(1);
+  });
+
+  it("não sai de um aparelho sem e-mail anotado, nem para um login sem e-mail", async () => {
+    const id = crypto.randomUUID();
+    await db.query(
+      "insert into public.vault_devices (id, owner_id, name, sealed, server_part) values ($1, $2, 'x', $3, $4)",
+      [id, ANA, SEALED_KEY, SERVER_PART],
+    );
+    const release_ = (token: Record<string, unknown>) =>
+      queryWithToken(ANA, { amr: byCode(5), ...token }, "select * from public.release_vault_device($1)", [id]);
+    expect(await release_({ email: EMAIL })).toEqual([]);
+    expect(await release_({})).toEqual([]);
+  });
+
+  it("o e-mail anotado vem do login, e ninguém o escolhe nem lê", async () => {
+    await expect(
+      queryAs(
+        db,
+        ANA,
+        "insert into public.vault_devices (id, name, sealed, server_part, account_email) values ($1, 'x', $2, $3, 'outra@exemplo.com')",
+        [crypto.randomUUID(), SEALED_KEY, SERVER_PART],
+      ),
+    ).rejects.toThrow("permission denied");
+    await expect(queryAs(db, ANA, "select account_email from public.vault_devices")).rejects.toThrow(
+      "permission denied",
+    );
   });
 
   it("não sai de um aparelho removido", async () => {

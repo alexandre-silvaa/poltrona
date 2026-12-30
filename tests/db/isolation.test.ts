@@ -34,8 +34,39 @@ describe.each(["new", "panel"] as const)("isolamento entre usuários (banco: %s)
   });
 
   it("não apaga cobrança, nem a própria", async () => {
-    await queryAs(db, ANA, "delete from public.payments");
+    for (const table of ["payments", "billing_plans", "customers", "profiles"]) {
+      await expect(queryAs(db, ANA, `delete from public.${table}`)).rejects.toThrow("permission denied");
+    }
+    await expect(queryAs(db, ANA, "truncate public.payments")).rejects.toThrow("permission denied");
     expect(await queryAs(db, ANA, "select id from public.payments")).toHaveLength(1);
+  });
+
+  it.each(["customers", "billing_plans", "payments", "profiles"])(
+    "não deixa visitante sem login ler %s",
+    async (table) => {
+      await expect(
+        db.transaction(async (tx) => {
+          await tx.exec("set local role anon");
+          await tx.query(`select id from public.${table}`);
+        }),
+      ).rejects.toThrow("permission denied");
+    },
+  );
+
+  it.each([
+    ["forma de pagamento em texto livre", "payments", "payment_method = 'Pix da mãe da Marina'"],
+    ["situação desconhecida", "payments", "status = 'OUTRA'"],
+    ["cobrança negativa", "payments", "amount = -1"],
+    ["plano negativo", "billing_plans", "amount = -1"],
+    ["plano desconhecido", "billing_plans", "type = 'OUTRO'"],
+    ["modo de valor desconhecido", "billing_plans", "amount_mode = 'OUTRO'"],
+  ])("o banco recusa %s", async (_, table, change) => {
+    await expect(queryAs(db, ANA, `update public.${table} set ${change}`)).rejects.toThrow("check constraint");
+  });
+
+  it.each(["PIX", "CREDIT_CARD", "DEBIT_CARD", "BANK_TRANSFER", "CASH"])("aceita pagamento em %s", async (method) => {
+    const changed = await queryAs(db, ANA, "update public.payments set payment_method = $1 returning id", [method]);
+    expect(changed).toHaveLength(1);
   });
 
   it("não altera dados de outra conta", async () => {
