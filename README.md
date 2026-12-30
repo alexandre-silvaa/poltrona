@@ -1,24 +1,25 @@
 # Poltrona
 
-[![CI](https://github.com/alexandre-silvaa/psi-payments/actions/workflows/ci.yml/badge.svg)](https://github.com/alexandre-silvaa/psi-payments/actions/workflows/ci.yml)
+[![CI](https://github.com/alexandre-silvaa/poltrona/actions/workflows/ci.yml/badge.svg)](https://github.com/alexandre-silvaa/poltrona/actions/workflows/ci.yml)
 
-Controle de pacientes e pagamentos para quem atende por conta própria: psicanalistas, psicólogos e terapeutas.
+Agenda, pacientes e pagamentos para quem atende por conta própria: psicanalistas, psicólogos e terapeutas.
 
-Quem atende sozinho costuma controlar pagamentos em planilha ou caderno, e perde de vista três respostas simples: **quem já pagou, quem está devendo e quanto entrou no mês**. O Poltrona responde às três na primeira tela.
+Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vista respostas simples: **quem vem hoje, quem já pagou, quem está devendo e quanto entrou no mês**. A Poltrona responde a todas na primeira tela.
 
 **Ver sem criar conta:** https://usepoltrona.vercel.app/demo (pacientes inventados)
 
-![Tela Hoje, com o que entrou no mês, o que está em atraso e os próximos vencimentos](docs/imagens/hoje.png)
+![Tela Hoje, com as sessões do dia, o que entrou no mês, o que está em atraso e os próximos vencimentos](docs/imagens/hoje.png)
 
-| Pagamentos de um paciente | No celular, tema escuro |
+| Agenda da semana | No celular, tema escuro |
 | --- | --- |
-| ![Página de um paciente com o plano em uma frase e o histórico de pagamentos](docs/imagens/paciente.png) | <img src="docs/imagens/celular.png" alt="Tela Hoje no celular, no tema escuro" width="260"> |
+| ![Agenda com as sessões de segunda a sexta, cada uma no seu horário](docs/imagens/agenda.png) | <img src="docs/imagens/celular.png" alt="Tela Hoje no celular, no tema escuro" width="260"> |
 
 ## O que faz
 
+- **Agenda:** a semana em colunas no computador e um dia por vez no celular. Horário fixo semanal, sessão avulsa, remarcação de uma ou de todas as próximas, falta e desmarcação.
 - **Pacientes:** cadastro com plano de cobrança (pacote mensal ou sessão avulsa), busca, filtros e inativação sem perder o histórico.
 - **Cobranças:** gera as do mês a partir dos planos, registra pagamento, cancela e reabre.
-- **Hoje:** recebido no mês, a receber, em atraso e próximos vencimentos, com o registro do pagamento ali mesmo.
+- **Hoje:** as sessões do dia, o recebido no mês, o que está a receber, em atraso e os próximos vencimentos, com o registro ali mesmo.
 - **Cofre:** nome, contato e observações são cifrados no navegador, com uma frase que só a pessoa conhece. Veja [Como o cofre funciona](#como-o-cofre-funciona).
 - **Cópia de segurança:** um arquivo cifrado com tudo o que está na conta, que pode ser restaurado em outra conta.
 - **Demonstração:** o sistema inteiro com dados inventados, sem login.
@@ -33,6 +34,7 @@ O repositório também tem um assistente de IA para relatórios de sessão, **de
 | A geração de cobranças fica no banco e pode ser repetida | Um índice único por plano, mês e posição impede duplicar, mesmo com dois cliques ou duas abas. Cobrança cancelada não volta sozinha. |
 | "Atrasado" não é gravado | É calculado a partir do vencimento. Não depende de rotina diária e nunca fica desatualizado. |
 | O isolamento entre contas é do banco (RLS) | O navegador não é barreira de segurança. Mesmo chamando a API direto, uma conta não lê nem altera os dados de outra. |
+| Horário fixo é uma regra, não uma lista de sessões | "Toda terça às 14h" ocupa uma linha no banco, e a tela calcula as semanas. Só viram linha as sessões que fogem da regra: movidas, desmarcadas, com falta ou confirmadas. Não há rotina para criar as do mês que vem, e mudar o horário não mexe no passado. |
 | Paciente e plano são salvos na mesma transação | Não sobra paciente sem plano se algo falhar no meio. |
 | Nada financeiro é apagado | Cobrança é cancelada e paciente é inativado, para preservar o histórico. |
 | Pagamentos são paginados no servidor; pacientes, no navegador | O servidor não conhece os nomes e não tem como ordenar nem procurar por eles. Quem atende sozinho tem dezenas ou centenas de pacientes, e isso cabe na memória. |
@@ -51,7 +53,7 @@ O repositório também tem um assistente de IA para relatórios de sessão, **de
 
 **O que o cofre não resolve**, e é justo saber antes de confiar:
 
-- **Nem tudo é cifrado.** Valores, datas, situação das cobranças, plano e quantidade de pacientes ficam legíveis para quem administra o banco.
+- **Nem tudo é cifrado.** Valores, datas e situação das cobranças, dia, hora e situação das sessões, plano e quantidade de pacientes ficam legíveis para quem administra o banco. Os nomes, não.
 - **O código vem do servidor.** Quem conseguir trocar o site publicado consegue trocar também a cifra. A política de conteúdo reduz o risco, mas não o elimina.
 - **Aparelho invadido é cofre aberto.** Um programa malicioso no computador lê a tela e o teclado.
 - **A frase antiga continua abrindo.** As cópias antigas da chave não são apagadas, para que alguém com o login não consiga destruir o acesso do dono. Se a frase vazar, a senha da conta também precisa ser trocada.
@@ -64,7 +66,7 @@ A cifra ainda não passou por auditoria externa. Até a versão 1.0.0, use só d
 
 ### Cópia de segurança
 
-Em **Cofre → Baixar cópia**, a pessoa recebe um arquivo com pacientes, planos, cobranças e observações. O arquivo inteiro é cifrado, inclusive valores e datas, e leva as cópias embrulhadas da chave: abre sem depender do servidor, com a frase ou o código de recuperação **do dia em que foi baixado**.
+Em **Cofre → Baixar cópia**, a pessoa recebe um arquivo com pacientes, planos, cobranças, observações e agenda. O arquivo inteiro é cifrado, inclusive valores e datas, e leva as cópias embrulhadas da chave: abre sem depender do servidor, com a frase ou o código de recuperação **do dia em que foi baixado**.
 
 - Antes de entregar o arquivo, o navegador o abre de novo e compara com os dados da conta.
 - **Abrir uma cópia** mostra a data e os totais sem mudar nada. Serve para conferir se o arquivo está bom.
@@ -80,7 +82,7 @@ Os testes do cofre incluem um registro cifrado fixo, que precisa continuar abrin
 
 Os testes de cobrança cobrem repetição da geração, mês curto (dia 31 em fevereiro), divisão de centavos, resumo financeiro e isolamento entre contas. O isolamento é testado em dois bancos: um criado do zero e um com as tabelas e regras antigas do painel do Supabase, que precisam terminar iguais.
 
-A demonstração precisa repetir em TypeScript a regra que gera cobranças no banco. Um **teste de paridade** roda as duas com os mesmos planos e falha se derem resultados diferentes. Outro teste mede o contraste das cores nos dois temas, pela regra da WCAG.
+A demonstração precisa repetir em TypeScript regras que vivem no banco: gerar cobranças e trocar o horário fixo. Um **teste de paridade** roda os dois lados com os mesmos dados e falha se derem resultados diferentes. Outro teste mede o contraste das cores nos dois temas, pela regra da WCAG.
 
 ## Como o código se organiza
 
@@ -89,7 +91,7 @@ React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hoo
 ```text
 src/
 ├── app/         providers e rotas
-├── features/    auth, customers, dashboard, demo, payments, session-reports, vault
+├── features/    auth, backup, customers, dashboard, demo, payments, schedule, session-reports, vault
 └── shared/      componentes, hooks e infraestrutura sem regra de negócio
 supabase/
 ├── migrations/  tabelas, regras de acesso e funções do banco
@@ -131,9 +133,8 @@ npm run dev
 
 Planejado, ainda não existe:
 
-1. **Agenda** da semana.
-2. **Evolução das sessões**, com texto formatado.
-3. **Recibos** em PDF e DOCX, inclusive com responsável.
+1. **Evolução das sessões**, com texto formatado.
+2. **Recibos** em PDF e DOCX, inclusive com responsável.
 
 O desenho completo está em [docs/superpowers/specs](docs/superpowers/specs/2026-12-28-poltrona-design.md).
 

@@ -3,6 +3,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { scheduleKeys } from "@/features/schedule/hooks/schedule.keys";
 import { useAppMutation } from "@/shared/hooks/use-app-mutation";
 import {
   AmountMode,
@@ -94,6 +95,7 @@ export function useCustomerForm({
     onSuccess: (savedCustomer, data) => {
       // Lista, detalhe e opções de seletor dependem do nome/plano do paciente.
       queryClient.invalidateQueries({ queryKey: customerKeys.all });
+      queryClient.invalidateQueries({ queryKey: scheduleKeys.all });
       toast.success(isEditing ? "Paciente atualizado." : "Paciente cadastrado.");
       onSuccess?.(savedCustomer, data);
     },

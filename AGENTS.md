@@ -6,11 +6,11 @@ Leia este arquivo antes de analisar ou alterar código.
 
 ## Visão geral do projeto
 
-Poltrona é uma aplicação React para quem atende por conta própria controlar pacientes e pagamentos. Chamava-se Psi Payments; o repositório ainda usa o nome antigo.
+Poltrona é uma aplicação React para quem atende por conta própria controlar agenda, pacientes e pagamentos. Chamava-se Psi Payments.
 
-Estado atual: login e cadastro, pacientes, cobranças, tela Hoje, cofre cifrado, cópia de segurança e demonstração sem login implementados. O assistente de IA (`session-reports`) existe, mas está desligado em `config.features.aiReports`. Evolução das sessões, recibos e agenda são planejados: o desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer na interface mais do que o cofre faz (ver "O que o cofre não resolve" no README).
+Estado atual: login e cadastro, pacientes, cobranças, agenda, tela Hoje, cofre cifrado, cópia de segurança e demonstração sem login implementados. O assistente de IA (`session-reports`) existe, mas está desligado em `config.features.aiReports`. Evolução das sessões e recibos são planejados: o desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer na interface mais do que o cofre faz (ver "O que o cofre não resolve" no README).
 
-Na interface: "paciente", "cobrança", "registrar pagamento". Um nome só para cada ação, do botão ao aviso.
+Na interface: "paciente", "cobrança", "registrar pagamento", "sessão", "horário fixo". Um nome só para cada ação, do botão ao aviso.
 
 Stack: React, TypeScript, Vite, npm, Tailwind CSS v4, shadcn/ui, Base UI, Vega, Lucide, React Router, TanStack Query, Supabase, React Hook Form, Yup, `@hookform/resolvers`, date-fns e Sonner. Não usar Zod.
 
@@ -62,7 +62,7 @@ Page / Component → Hook → Use Case → Repository → Supabase
 
 ## Cofre
 
-- Nome, contato e texto livre sobre pacientes **só** vão ao banco cifrados, em `sealed`. Campo novo desse tipo entra no conteúdo cifrado, nunca em coluna própria. O que fica legível (valor, data, situação) está listado no README; mudou a lista, atualize lá.
+- Nome, contato e texto livre sobre pacientes **só** vão ao banco cifrados, em `sealed`. Campo novo desse tipo entra no conteúdo cifrado, nunca em coluna própria. O que fica legível (valor, data, hora, situação) está listado no README; mudou a lista, atualize lá.
 - A cifra fica em `src/shared/vault/crypto`. A sessão (`vault-session.ts`) guarda a chave só na memória. Ninguém mais chama `crypto.subtle`.
 - Repositories cifram ao gravar e abrem ao ler, pela sessão que recebem na fábrica (`createSupabaseXxxRepository(client, vault)`). O id nasce no navegador, porque a cifra é amarrada a ele.
 - Registro que não abre aparece com `unreadable` e não pode ser editado: salvar por cima apagaria o original.
@@ -84,6 +84,16 @@ Page / Component → Hook → Use Case → Repository → Supabase
 
 - Mutação que mostra o próprio erro na tela usa `meta: { showsOwnError: true }`, para o aviso do canto não repetir.
 
+## Agenda
+
+- Horário fixo (`weekly_slots`) é uma regra semanal: o dia da semana é o da `start_date`. As sessões são calculadas no navegador por `sessionsBetween`; nunca gerar linhas para as futuras.
+- `appointments` só guarda a sessão avulsa e a que foge da regra. A chave é `weekly_slot_id` + `slot_date` (o dia original, mesmo que ela tenha sido movida): gravar de novo atualiza a mesma linha.
+- Mudar um horário fixo encerra o antigo e cria outro (`change_weekly_slot`). Alterar dia ou hora do que já existe reescreveria o passado.
+- Depois do fim do horário fixo, só ficam na agenda as sessões que aconteceram ou tiveram falta. `end_date` antes de `start_date` significa que ele nunca vale.
+- Inativar um paciente encerra os horários fixos dele no mesmo dia. Reativar não os traz de volta.
+- Datas e horas são texto local (`AAAA-MM-DD`, `HH:MM`), sem fuso. Toda sessão dura 1 hora e começa em :00 ou :30.
+- Mudou a agenda ou o nome de um paciente? Invalidar `scheduleKeys.all`.
+
 ## Demonstração
 
 - `/demo` liga a demonstração na aba (`src/shared/demo/demo-mode.ts`). A escolha vale por carregamento da página.
@@ -104,10 +114,12 @@ src/
 │   └── app.tsx
 ├── features/
 │   ├── auth/
+│   ├── backup/
 │   ├── customers/
 │   ├── payments/
 │   ├── dashboard/
 │   ├── demo/
+│   ├── schedule/
 │   ├── session-reports/
 │   └── vault/
 ├── shared/

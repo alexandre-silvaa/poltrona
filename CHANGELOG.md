@@ -2,6 +2,30 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. A numeração segue o [versionamento semântico](https://semver.org/lang/pt-BR/). A `1.0.0` sai quando o Poltrona estiver pronto para dados reais de pacientes, com o cofre cifrado e a cópia de segurança.
 
+## 0.6.0 (29/12/2026)
+
+### Novo
+
+- **Agenda:** a semana em colunas no computador e um dia por vez no celular, com sessões de 1 hora.
+- Horário fixo semanal, que pode mudar ou terminar a partir de um dia sem alterar o que já passou.
+- Sessão avulsa, remarcação de uma só ou de todas as próximas, e aviso quando a hora já está ocupada.
+- Situação da sessão: marcada, aconteceu, faltou ou desmarcada.
+- A tela Hoje mostra as sessões do dia e confirma cada uma com um toque.
+- Aba "Sessões" na página do paciente, com os horários fixos e as próximas quatro semanas.
+
+### Mudou
+
+- Inativar um paciente encerra os horários fixos dele.
+- A cópia de segurança leva a agenda. As cópias da 0.5.0 continuam abrindo; as novas não abrem na 0.5.0.
+
+### Privacidade
+
+- Dia, hora e situação das sessões ficam legíveis no banco, como já acontece com as cobranças. O nome continua cifrado.
+
+### Atenção ao atualizar
+
+- Exige a migration `20261230100000_schedule.sql`, aplicada **antes** de publicar o site. O site da 0.5.0 continua funcionando com ela.
+
 ## 0.5.0 (29/12/2026)
 
 ### Novo

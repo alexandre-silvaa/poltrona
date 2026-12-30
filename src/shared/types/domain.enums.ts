@@ -31,3 +31,12 @@ export const PaymentMethod = {
 } as const;
 
 export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod];
+
+export const SessionStatus = {
+  SCHEDULED: "SCHEDULED",
+  DONE: "DONE",
+  MISSED: "MISSED",
+  CANCELED: "CANCELED",
+} as const;
+
+export type SessionStatus = (typeof SessionStatus)[keyof typeof SessionStatus];

@@ -18,6 +18,8 @@ const content: BackupContent = {
   ],
   plans: [],
   payments: [],
+  slots: [],
+  appointments: [],
 };
 
 let vault: ReturnType<typeof createVaultSession>;

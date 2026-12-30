@@ -1,5 +1,8 @@
+import { addDays, format, parseISO } from "date-fns";
 import { describe, expect, it } from "vitest";
 import { createDemoPaymentRepository } from "@/features/payments/repository/payment.demo.repository";
+import { overlaps } from "@/features/schedule/lib/day-layout";
+import { createDemoScheduleRepository } from "@/features/schedule/repository/schedule.demo.repository";
 import { createDemoStore } from "./demo.store";
 
 describe.each(["2026-12-01", "2026-12-31", "2027-02-28", "2028-02-29"])(
@@ -37,5 +40,36 @@ describe("pacientes da demonstração", () => {
       if (email) expect(email).toMatch(/@exemplo\.com$/);
       if (phone) expect(phone).toMatch(/^\(11\) 90000-00\d{2}$/);
     }
+  });
+});
+
+describe.each(["2026-12-28", "2026-12-29", "2027-01-02", "2027-02-28"])("agenda da demonstração em %s", (today) => {
+  const store = createDemoStore(today);
+  const repository = createDemoScheduleRepository(store, () => today);
+  const daysFrom = (amount: number) => format(addDays(parseISO(today), amount), "yyyy-MM-dd");
+
+  it("sempre tem sessão hoje, uma semana cheia e histórico marcado", async () => {
+    expect((await repository.listBetween(today, today)).length).toBeGreaterThan(0);
+    expect((await repository.listBetween(daysFrom(-6), today)).length).toBeGreaterThanOrEqual(8);
+
+    const past = await repository.listBetween(daysFrom(-28), daysFrom(-1));
+    const statuses = new Set(past.map(({ status }) => status));
+    expect(statuses).toEqual(new Set(["DONE", "MISSED", "CANCELED"]));
+  });
+
+  it("não põe dois pacientes na mesma hora", async () => {
+    const sessions = await repository.listBetween(daysFrom(-28), daysFrom(28));
+    const taken = sessions.filter(({ status }) => status !== "CANCELED");
+    for (const session of taken) {
+      const clash = taken.filter(
+        (other) => other.date === session.date && overlaps(other.startTime, session.startTime),
+      );
+      expect(clash, `${session.date} ${session.startTime}`).toHaveLength(1);
+    }
+  });
+
+  it("paciente inativo não tem horário marcado", async () => {
+    const inactive = store.customers.find((customer) => !customer.is_active)!;
+    expect(await repository.listBetween(today, daysFrom(28), inactive.id)).toEqual([]);
   });
 });
