@@ -2,6 +2,24 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. A numeração segue o [versionamento semântico](https://semver.org/lang/pt-BR/). A `1.0.0` é a primeira para dados reais de pacientes.
 
+## 1.1.0 (30/12/2026)
+
+### Novo
+
+- **Anamnese:** texto formatado na aba Cadastro do paciente, para os dados iniciais. Dá para colar de outro formulário. É cifrada no cofre e entra na cópia de segurança.
+- **Excluir sessão:** na janela da sessão. No horário fixo, só aquele dia sai. Sessão com evolução não pode ser excluída, e a tela explica.
+- **Aviso de versão nova:** a aba aberta desde antes de uma atualização mostra "Saiu uma versão nova da Poltrona" e um botão para recarregar, no lugar de um erro em inglês.
+
+### Mudou
+
+- Desmarcar sessão, inativar paciente, remover aparelho, reabrir cobrança e descartar correção agora pedem confirmação.
+- Ao colar no editor, os títulos são mantidos e as células de tabela não grudam.
+
+### Atenção ao atualizar
+
+- Aplique a migration `20261231100000_anamnesis_and_session_removal.sql` **antes** de publicar o site.
+- A cópia de segurança passa à versão 5. As antigas continuam abrindo; as novas não abrem em um site anterior à 1.1.0.
+
 ## 1.0.0 (30/12/2026)
 
 Primeira versão para dados reais de pacientes, depois de uma revisão de segurança do banco, do login, do cofre e da publicação. Siga "Antes de usar com pacientes de verdade" no README.
