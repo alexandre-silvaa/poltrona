@@ -1,6 +1,7 @@
 export const CUSTOMER_TABS = [
   { value: "pagamentos", label: "Pagamentos" },
   { value: "sessoes", label: "Sessões" },
+  { value: "evolucoes", label: "Evoluções" },
   { value: "cadastro", label: "Cadastro" },
 ] as const;
 

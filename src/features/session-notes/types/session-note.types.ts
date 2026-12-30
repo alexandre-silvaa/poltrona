@@ -56,3 +56,6 @@ export type SaveNoteDTO = {
 
 /** Texto que o servidor ainda não confirmou, guardado neste aparelho. */
 export type LocalNoteCopy = { content: NoteContent; baseVersion: number | null };
+
+/** `sealed`: como está guardada, para apagar só ela. */
+export type OpenedNoteCopy = LocalNoteCopy & { sealed: string };

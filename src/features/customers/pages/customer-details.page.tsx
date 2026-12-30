@@ -14,6 +14,7 @@ import { formatDocument } from "@/shared/utils/document";
 import { CustomerPaymentsCard } from "@/features/payments/components/customer-payments-card";
 import { todayISODate } from "@/features/payments/constants/payment.labels";
 import { CustomerScheduleTab } from "@/features/schedule/components/customer-schedule-tab";
+import { CustomerNotesTab } from "@/features/session-notes/components/customer-notes-tab";
 import { CustomerAvatar } from "../components/customer-avatar";
 import { CustomerFormDialog } from "../components/customer-form-dialog";
 import { CustomerStatusBadge } from "../components/customer-status-badge";
@@ -108,7 +109,7 @@ function CustomerDetails({ customer }: { customer: CustomerWithBillingPlan }) {
         </p>
       )}
 
-      <nav aria-label="Partes do paciente" className="flex gap-6 border-b border-border">
+      <nav aria-label="Partes do paciente" className="flex justify-between gap-x-2 border-b border-border sm:justify-start sm:gap-x-6">
         {CUSTOMER_TABS.map(({ value, label }) => {
           const isActive = value === activeTab;
           return (
@@ -132,6 +133,9 @@ function CustomerDetails({ customer }: { customer: CustomerWithBillingPlan }) {
       {activeTab === "pagamentos" && <PaymentsTab customer={customer} onEdit={openEdit} />}
       {activeTab === "sessoes" && (
         <CustomerScheduleTab customerId={customer.id} canCreate={customer.is_active} />
+      )}
+      {activeTab === "evolucoes" && (
+        <CustomerNotesTab customerId={customer.id} canCreate={customer.is_active} />
       )}
       {activeTab === "cadastro" && <RegistrationTab customer={customer} onEdit={openEdit} />}
 

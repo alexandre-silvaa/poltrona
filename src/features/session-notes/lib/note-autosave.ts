@@ -26,6 +26,8 @@ type AutosaveOptions = {
   /** Falso em evolução concluída: cada gravação guarda a versão anterior para sempre. */
   sendsAlone: boolean;
   isRestored: boolean;
+  /** Cópia que já estava no aparelho ao abrir. */
+  sealedCopy: string | null;
   savedAt: string | null;
   save: (dto: SaveNoteDTO) => Promise<SavedNote>;
   copies: Pick<LocalNoteCopies, "seal" | "write" | "drop">;
@@ -44,7 +46,8 @@ export function createNoteAutosave(options: AutosaveOptions) {
   // Cada mudança tem um número. O que passa de `confirmed` ainda não está no servidor.
   let revision = options.isRestored ? 1 : 0;
   let confirmed = 0;
-  let copy: { sealed: string; revision: number; baseVersion: number | null } | null = null;
+  let copy: { sealed: string; revision: number; baseVersion: number | null } | null =
+    options.sealedCopy === null ? null : { sealed: options.sealedCopy, revision: 0, baseVersion };
   let isCopyFailing = false;
 
   let isActive = false;
@@ -202,6 +205,15 @@ export function createNoteAutosave(options: AutosaveOptions) {
       schedule();
     },
 
+    /** Volta ao que está salvo e esquece o que foi escrito por cima. */
+    discard(saved: SavedNote & { content: NoteContent }) {
+      ({ content, version: baseVersion } = saved);
+      revision += 1;
+      confirmed = revision;
+      dropCopy();
+      setState(settled(saved.savedAt));
+    },
+
     retry() {
       if (state.kind === "failed") void sendAlone();
     },
@@ -210,6 +222,8 @@ export function createNoteAutosave(options: AutosaveOptions) {
 
     enter() {
       isActive = true;
+      // Sobrou de uma gravação confirmada depois que a tela fechou.
+      if (!isDirty()) dropCopy();
       schedule();
     },
 

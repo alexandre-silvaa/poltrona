@@ -5,6 +5,7 @@ import type { Session } from "@/features/schedule/types/schedule.types";
 import { NoteText } from "../components/note-text";
 import type { CustomerNote, NoteNode } from "../types/session-note.types";
 import { EMPTY_DOCUMENT, isEmptyDocument, joinDocuments, sameContent, startOf } from "./note-document";
+import { isKnownDocument } from "./note-extensions";
 import { noteTimeline } from "./note-timeline";
 
 const text = (value: string, ...marks: string[]): NoteNode => ({
@@ -50,30 +51,67 @@ describe("com que texto o editor abre", () => {
   });
 
   it("sem cópia neste aparelho, abre o salvo, ou em branco", () => {
-    expect(startOf(null, null)).toEqual({ content: { doc: EMPTY_DOCUMENT }, baseVersion: null, isRestored: false });
+    expect(startOf(null, null)).toEqual({
+      content: { doc: EMPTY_DOCUMENT },
+      baseVersion: null,
+      isRestored: false,
+      sealedCopy: null,
+    });
     expect(startOf(saved("a", 2), null)).toMatchObject({ content: content("a"), baseVersion: 2, isRestored: false });
   });
 
   it("a cópia volta sozinha, partindo da versão que tinha", () => {
-    expect(startOf(null, { content: content("a"), baseVersion: null })).toMatchObject({ baseVersion: null, isRestored: true });
-    expect(startOf(saved("a", 2), { content: content("ab"), baseVersion: 2 })).toEqual({
+    expect(startOf(null, { content: content("a"), baseVersion: null, sealed: "s" })).toMatchObject({
+      baseVersion: null,
+      isRestored: true,
+    });
+    expect(startOf(saved("a", 2), { content: content("ab"), baseVersion: 2, sealed: "s" })).toEqual({
       content: content("ab"),
       baseVersion: 2,
       isRestored: true,
+      sealedCopy: "s",
     });
   });
 
   it("cópia igual ao salvo não é novidade", () => {
-    expect(startOf(saved("a", 3, "x"), { content: content("a", "y"), baseVersion: 2 })).toMatchObject({
+    expect(startOf(saved("a", 3, "x"), { content: content("a", "y"), baseVersion: 2, sealed: "s" })).toMatchObject({
       baseVersion: 3,
       isRestored: false,
+      sealedCopy: "s",
     });
   });
 
   it("só acusa mudança em outro lugar se foi mesmo em outro lugar", () => {
-    const copy = { content: content("ab", "eu"), baseVersion: 2 };
+    const copy = { content: content("ab", "eu"), baseVersion: 2, sealed: "s" };
     expect(startOf(saved("a", 3, "eu"), copy)).toMatchObject({ content: content("ab", "eu"), baseVersion: 3 });
     expect(startOf(saved("outro", 3, "outro"), copy)).toMatchObject({ content: content("ab", "eu"), baseVersion: 2 });
+  });
+});
+
+describe("o que o editor aceita", () => {
+  it("abre tudo o que a barra escreve", () => {
+    const list = (type: string) => node(type, node("listItem", paragraph("a")));
+    expect(isKnownDocument(EMPTY_DOCUMENT)).toBe(true);
+    expect(
+      isKnownDocument(
+        doc(
+          { type: "heading", attrs: { level: 2 }, content: [text("a")] },
+          node("paragraph", text("a", "bold", "italic"), { type: "hardBreak" }),
+          list("bulletList"),
+          list("orderedList"),
+          node("blockquote", paragraph("a")),
+        ),
+      ),
+    ).toBe(true);
+    expect(isKnownDocument(joinDocuments(doc(paragraph("a")), EMPTY_DOCUMENT))).toBe(true);
+  });
+
+  it.each<[string, NoteNode]>([
+    ["elemento", doc(node("table", paragraph("a")))],
+    ["marca", doc(node("paragraph", text("a", "highlight")))],
+    ["montagem", doc(text("solto"))],
+  ])("recusa %s que não conhece, em vez de apagar", (_, value) => {
+    expect(isKnownDocument(value)).toBe(false);
   });
 });
 

@@ -66,6 +66,11 @@ export function getErrorMessage(
     return SUPABASE_ERROR_MESSAGES[err.code];
   }
 
+  // O navegador só diz isto, em inglês, quando o servidor não responde.
+  if (/failed to fetch|networkerror|load failed/i.test(err.message ?? "")) {
+    return "Não deu para chegar ao servidor. Confira a conexão e tente de novo.";
+  }
+
   // Fallback seguro evitando expor detalhes sensíveis da base de dados
   if (
     err.message &&

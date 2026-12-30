@@ -51,6 +51,8 @@ const TEXTS: NoteNode[][] = [
 ];
 
 const DRAFT = [paragraph("Falou da viagem e do reencontro com a família. Retomar o que disse sobre ")];
+/** O texto das férias, antes de ser corrigido. */
+const CORRECTED = 5;
 const BEFORE_CORRECTION = [paragraph("Falou das férias e da dificuldade de não planejar cada dia.")];
 
 /** Todas as sessões que aconteceram têm evolução, menos as três mais recentes: uma delas tem só o rascunho. */
@@ -65,10 +67,19 @@ export function createDemoNotes(appointments: Appointment[]): {
     addHours(parseISO(`${session_date}T${start_time}`), hours).toISOString();
   const doc = (content: NoteNode[]) => ({ doc: node("doc", ...content) });
 
+  // Cada paciente começa em um texto e segue a ordem, para não repetir o da semana anterior.
+  const turns = new Map<string, number>();
+  const nextText = ({ customer_id }: Appointment) => {
+    const turn = turns.get(customer_id) ?? turns.size;
+    turns.set(customer_id, turn + 1);
+    return turn % TEXTS.length;
+  };
+
   const [, draft, , ...finished] = done;
+  const texts = finished.map(nextText);
   const notes: StoredNote[] = finished.map((row, index) => ({
     appointmentId: row.id,
-    content: doc(TEXTS[index % TEXTS.length]!),
+    content: doc(TEXTS[texts[index]!]!),
     version: 1,
     finishedAt: endOf(row),
     savedAt: endOf(row),
@@ -78,9 +89,9 @@ export function createDemoNotes(appointments: Appointment[]): {
   }
 
   // Uma corrigida, para as versões anteriores terem o que mostrar.
-  const corrected = notes[5]!;
-  const row = finished[5]!;
-  notes[5] = { ...corrected, version: 2, savedAt: endOf(row, 3) };
+  const corrected = texts.indexOf(CORRECTED);
+  const row = finished[corrected]!;
+  notes[corrected] = { ...notes[corrected]!, version: 2, savedAt: endOf(row, 3) };
   const noteVersions = [
     { appointmentId: row.id, version: 1, savedAt: endOf(row), content: doc(BEFORE_CORRECTION) },
   ];

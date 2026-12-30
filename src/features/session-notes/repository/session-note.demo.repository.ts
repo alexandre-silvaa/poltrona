@@ -26,6 +26,9 @@ export function createDemoSessionNoteRepository(store: DemoStore): SessionNoteRe
       return toSession(row);
     },
 
+    listSessions: async (appointmentIds) =>
+      store.appointments.filter(({ id }) => appointmentIds.includes(id)).map(toSession),
+
     listByCustomer: async (customerId) =>
       store.appointments
         .filter((row) => row.customer_id === customerId)

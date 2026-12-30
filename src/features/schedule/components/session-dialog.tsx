@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { parseISO } from "date-fns";
+import { NotebookPen } from "lucide-react";
+import { useOpenNote } from "@/features/session-notes/hooks/use-open-note";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -46,12 +48,14 @@ function SessionDetails({ session, today, onClose, hideCustomerLink }: SessionDe
   const [step, setStep] = useState<"details" | "time" | "end">("details");
   const saveSession = useSaveSession();
   const changeSlot = useChangeSlot();
-  const isPending = saveSession.isPending || changeSlot.isPending;
+  const { openNote, isPending: isOpeningNote } = useOpenNote();
+  const isPending = saveSession.isPending || changeSlot.isPending || isOpeningNote;
 
   const { slotId, slotDate, date, startTime, status } = session;
   const weekday = slotDate && toWeekday(slotDate);
   /** Uma sessão já movida, ou que passou, não serve de referência para as próximas. */
   const canChangeSlot = slotDate === date && date >= today;
+  const canWriteNote = date <= today && status !== SessionStatus.CANCELED;
   const back = () => setStep("details");
 
   const changeTime = ({ isForAll, ...next }: ChangeTimeFormData) => {
@@ -105,6 +109,24 @@ function SessionDetails({ session, today, onClose, hideCustomerLink }: SessionDe
               })}
             </div>
           </fieldset>
+
+          {canWriteNote && (
+            <div className="space-y-2 border-t border-border pt-4">
+              <Button
+                variant="outline"
+                className="min-h-11 w-full text-base"
+                loading={isOpeningNote}
+                disabled={isPending}
+                onClick={() => openNote(session)}
+              >
+                <NotebookPen aria-hidden />
+                Evolução da sessão
+              </Button>
+              {status === SessionStatus.SCHEDULED && (
+                <p className="text-muted-foreground">Abrir a evolução marca que a sessão aconteceu.</p>
+              )}
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-2 border-t border-border pt-4">
             <Button variant="outline" disabled={isPending} onClick={() => setStep("time")}>

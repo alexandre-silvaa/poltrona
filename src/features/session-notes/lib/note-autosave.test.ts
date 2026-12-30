@@ -29,6 +29,7 @@ function setup(options: Partial<Parameters<typeof createNoteAutosave>[0]> = {}) 
     baseVersion: null,
     sendsAlone: true,
     isRestored: false,
+    sealedCopy: null,
     savedAt: null,
     save: (dto) => {
       sent.push(structuredClone(dto));
@@ -41,6 +42,7 @@ function setup(options: Partial<Parameters<typeof createNoteAutosave>[0]> = {}) 
     },
     ...options,
   });
+  if (options.sealedCopy) local.set("a1", options.sealedCopy);
   autosave.enter();
   const copy = () => (local.has("a1") ? (JSON.parse(local.get("a1")!) as LocalNoteCopy) : null);
   return { autosave, server, sent, local, copy };
@@ -219,6 +221,39 @@ describe("sair da tela", () => {
   });
 });
 
+describe("cópia que já estava no aparelho ao abrir", () => {
+  const left = (text: string) => JSON.stringify({ content: mine(text), baseVersion: 4 });
+
+  it("igual ao que está salvo: sai do aparelho", async () => {
+    const { sent, copy } = setup({ content: written("a"), baseVersion: 4, sealedCopy: left("a") });
+    await wait(0);
+    expect(copy()).toBeNull();
+    expect(sent).toEqual([]);
+  });
+
+  it("correção descartada logo ao abrir também sai", async () => {
+    const saved = { content: written("a"), version: 4, finishedAt: "fim", savedAt: "antes" };
+    const { autosave, copy } = setup({
+      content: written("ab"),
+      baseVersion: 4,
+      sendsAlone: false,
+      isRestored: true,
+      sealedCopy: left("ab"),
+    });
+    autosave.discard(saved);
+    await wait(60_000);
+    expect(copy()).toBeNull();
+  });
+
+  it("não apaga o que outra aba guardou depois", async () => {
+    const { autosave, local } = setup({ content: written("a"), baseVersion: 4, sealedCopy: left("a") });
+    local.set("a1", left("de outra aba"));
+    autosave.enter();
+    await autosave.leave();
+    expect(local.get("a1")).toBe(left("de outra aba"));
+  });
+});
+
 describe("concluir e corrigir", () => {
   it("concluir manda o texto atual, mesmo sem mudança", async () => {
     const { autosave, sent } = setup({ content: written("Chegou"), baseVersion: 2, savedAt: "antes" });
@@ -267,6 +302,20 @@ describe("concluir e corrigir", () => {
     await wait(60_000);
     expect(autosave.getState()).toEqual({ kind: "unsent" });
     expect(sent).toHaveLength(1);
+  });
+
+  it("descartar a correção volta ao salvo e apaga a cópia deste aparelho", async () => {
+    const saved = { content: written("a"), version: 4, finishedAt: "fim", savedAt: "antes" };
+    const { autosave, sent, copy } = setup({ content: saved.content, baseVersion: 4, sendsAlone: false });
+    autosave.change(written("ab"));
+    await wait(400);
+    expect(copy()).not.toBeNull();
+    autosave.discard(saved);
+    await wait(60_000);
+    await autosave.leave();
+    expect(autosave.getState()).toEqual({ kind: "saved", at: "antes" });
+    expect(copy()).toBeNull();
+    expect(sent).toEqual([]);
   });
 
   it("a correção só vai para o servidor quando a pessoa manda", async () => {

@@ -1,4 +1,4 @@
-import type { LocalNoteCopy, NoteContent, NoteNode, StoredNote } from "../types/session-note.types";
+import type { NoteContent, NoteNode, OpenedNoteCopy, StoredNote } from "../types/session-note.types";
 
 export const EMPTY_DOCUMENT: NoteNode = { type: "doc", content: [{ type: "paragraph" }] };
 
@@ -31,16 +31,19 @@ export type NoteStart = {
   baseVersion: number | null;
   /** O texto veio da cópia deste aparelho, e falta mandá-lo. */
   isRestored: boolean;
+  /** A cópia que está no aparelho agora, mesmo quando não traz novidade. */
+  sealedCopy: string | null;
 };
 
 /** Com que texto o editor abre: o salvo ou o que ficou neste aparelho. */
 export function startOf(
   saved: (StoredNote & { content: NoteContent }) | null,
-  copy: LocalNoteCopy | null,
+  copy: OpenedNoteCopy | null,
 ): NoteStart {
   const baseVersion = saved?.version ?? null;
+  const sealedCopy = copy?.sealed ?? null;
   if (!copy || (saved && sameContent(saved.content, copy.content))) {
-    return { content: saved?.content ?? { doc: EMPTY_DOCUMENT }, baseVersion, isRestored: false };
+    return { content: saved?.content ?? { doc: EMPTY_DOCUMENT }, baseVersion, isRestored: false, sealedCopy };
   }
   // Quem gravou por último foi esta mesma escrita, mas a resposta não chegou.
   const isOwnLine = !!copy.content.writer && copy.content.writer === saved?.content.writer;
@@ -49,5 +52,6 @@ export function startOf(
     // Versão antiga: a gravação vai ser recusada, e a pessoa junta os dois textos.
     baseVersion: isOwnLine ? baseVersion : copy.baseVersion,
     isRestored: true,
+    sealedCopy,
   };
 }

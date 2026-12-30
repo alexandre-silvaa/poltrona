@@ -87,6 +87,14 @@ export function createSupabaseSessionNoteRepository(client: SupabaseClient<Datab
       return (await openSessions([data]))[0]!;
     },
 
+    /** As que não existem mais ficam de fora. */
+    async listSessions(appointmentIds: string[]): Promise<NoteSession[]> {
+      if (appointmentIds.length === 0) return [];
+      const { data, error } = await client.from("appointments").select(SESSION).in("id", appointmentIds);
+      if (error) throw error;
+      return (await openSessions(data)).sort(newestFirst);
+    },
+
     async listByCustomer(customerId: string): Promise<CustomerNote[]> {
       const rows = await fetchAll((from, to) =>
         client

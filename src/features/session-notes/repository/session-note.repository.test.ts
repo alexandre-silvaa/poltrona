@@ -151,6 +151,22 @@ describe("ler a evolução", () => {
     expect(sent()).not.toMatch(/marina/i);
   });
 
+  it("busca as sessões das cópias deste aparelho, sem contar as que não existem mais", async () => {
+    const { repository, requests } = await setup(async (_, vault) => [
+      {
+        id: "a1",
+        session_date: "2026-12-29",
+        start_time: "14:00:00",
+        status: "DONE",
+        customer: await customer(vault, "c1", "Marina Lopes"),
+      },
+    ]);
+    expect(await repository.listSessions([])).toEqual([]);
+    expect(requests).toEqual([]);
+    expect(await repository.listSessions(["a1", "apagada"])).toMatchObject([{ appointmentId: "a1" }]);
+    expect(requests[0]!.params.get("id")).toBe("in.(a1,apagada)");
+  });
+
   it("traz a sessão e as versões anteriores, da mais nova para a mais antiga", async () => {
     const { repository, requests } = await setup(async ({ path }, vault) =>
       path === "/appointments"
@@ -173,6 +189,15 @@ describe("ler a evolução", () => {
     });
     expect(await repository.listVersions("a1")).toEqual([{ version: 2, savedAt: AT, content: written("antes") }]);
     expect(requests.at(-1)!.params.get("order")).toBe("version.desc");
+  });
+});
+
+describe("na demonstração", () => {
+  it("busca só as sessões que existem", async () => {
+    const store = createDemoStore("2026-12-30");
+    const repository = createDemoSessionNoteRepository(store);
+    const { id } = store.appointments[0]!;
+    expect(await repository.listSessions([id, "apagada"])).toMatchObject([{ appointmentId: id }]);
   });
 });
 
@@ -201,7 +226,7 @@ describe("cópia neste aparelho", () => {
     copies.write("a1", sealed);
 
     expect([...storage.items.entries()].join()).not.toMatch(/irmã/);
-    expect(await copies.read("a1")).toEqual(copy);
+    expect(await copies.read("a1")).toEqual({ ...copy, sealed });
     expect(copies.ids()).toEqual(["a1"]);
 
     copies.drop("a1", "outra cópia, mais nova");

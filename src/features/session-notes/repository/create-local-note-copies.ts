@@ -1,5 +1,5 @@
 import type { VaultSession } from "@/shared/vault/vault-session";
-import type { LocalNoteCopy } from "../types/session-note.types";
+import type { LocalNoteCopy, OpenedNoteCopy } from "../types/session-note.types";
 
 type NoteStorage = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
 
@@ -49,9 +49,11 @@ export function createLocalNoteCopies(vault: VaultSession, getStorage: () => Not
       }, undefined),
 
     /** Nula se não há, ou se não abre: a cópia é um reforço, e não pode travar a tela. */
-    async read(appointmentId: string): Promise<LocalNoteCopy | null> {
+    async read(appointmentId: string): Promise<OpenedNoteCopy | null> {
       const sealed = safely((storage) => storage.getItem(keyOf(appointmentId)), null);
-      return sealed === null ? null : vault.tryUnseal<LocalNoteCopy>(TABLE, appointmentId, sealed);
+      if (sealed === null) return null;
+      const copy = await vault.tryUnseal<LocalNoteCopy>(TABLE, appointmentId, sealed);
+      return copy && { ...copy, sealed };
     },
 
     /** Sessões com texto não confirmado, só da conta aberta. */
