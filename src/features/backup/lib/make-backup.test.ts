@@ -23,6 +23,7 @@ const content: BackupContent = {
   profile: null,
   notes: [],
   noteVersions: [],
+  anamneses: [],
 };
 
 let vault: ReturnType<typeof createVaultSession>;

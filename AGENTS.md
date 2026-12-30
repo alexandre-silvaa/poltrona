@@ -8,9 +8,9 @@ Leia este arquivo antes de analisar ou alterar código.
 
 Poltrona é uma aplicação React para quem atende por conta própria controlar agenda, pacientes, evolução das sessões e pagamentos. Chamava-se Psi Payments.
 
-Estado atual: login e cadastro, pacientes, cobranças, agenda, evolução das sessões, tela Hoje, perfil profissional, recibo em PDF e Word, cofre cifrado, aparelhos autorizados, cópia de segurança e demonstração sem login implementados. O desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer na interface mais do que o cofre faz (ver "O que o cofre não resolve" no README).
+Estado atual: login e cadastro, pacientes, cobranças, agenda, evolução das sessões, anamnese, tela Hoje, perfil profissional, recibo em PDF e Word, cofre cifrado, aparelhos autorizados, cópia de segurança e demonstração sem login implementados. O desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer na interface mais do que o cofre faz (ver "O que o cofre não resolve" no README).
 
-Na interface: "paciente", "cobrança", "registrar pagamento", "sessão", "horário fixo", "evolução". Um nome só para cada ação, do botão ao aviso.
+Na interface: "paciente", "cobrança", "registrar pagamento", "sessão", "horário fixo", "evolução", "anamnese". Um nome só para cada ação, do botão ao aviso.
 
 Stack: React, TypeScript, Vite, npm, Tailwind CSS v4, shadcn/ui, Base UI, Vega, Lucide, React Router, TanStack Query, Supabase, React Hook Form, Yup, `@hookform/resolvers`, Tiptap, `@cantoo/pdf-lib`, `docx`, date-fns e Sonner. Não usar Zod.
 
@@ -101,6 +101,7 @@ Page / Component → Hook → Use Case → Repository → Supabase
 - Depois do fim do horário fixo, só ficam na agenda as sessões que aconteceram ou tiveram falta. `end_date` antes de `start_date` significa que ele nunca vale.
 - Inativar um paciente encerra os horários fixos dele no mesmo dia. Reativar não os traz de volta.
 - Datas e horas são texto local (`AAAA-MM-DD`, `HH:MM`), sem fuso. Toda sessão dura 1 hora e começa em :00 ou :30.
+- Excluir (`removeSession`): a avulsa é apagada; a de horário fixo fica com `DELETED`, senão `sessionsBetween` a criaria de novo. `DELETED` nunca chega à tela. Com evolução, o banco recusa (`PL004`).
 - Mudou a agenda ou o nome de um paciente? Invalidar `scheduleKeys.all`.
 
 ## Evolução das sessões
@@ -112,7 +113,19 @@ Page / Component → Hook → Use Case → Repository → Supabase
 - O banco sobe a versão a cada gravação, guarda a anterior de uma concluída e não aceita exclusão. A gravação diz de que versão partiu. Se outra passou na frente, a pessoa junta os textos; nunca sobrescrever.
 - `note-autosave.ts` é o único lugar que decide quando gravar, e não depende do React. Rascunho vai sozinho; correção de concluída só quando a pessoa manda, porque cada uma vira uma versão guardada para sempre.
 - O que o servidor não confirmou fica cifrado no `localStorage` (`poltrona-nota:`). É o único conteúdo do cofre que pode ir para o armazenamento do navegador, e sai com a confirmação.
+- O editor não sabe o que está escrevendo: recebe um `NoteTarget` com o id, a gravação, as cópias deste aparelho e os textos da tela.
 - `spellcheck="false"` fica no `<html>`: o corretor avançado dos navegadores manda o texto para fora. Não religar em campo nenhum.
+
+## Anamnese
+
+- Uma por paciente, em `customer_anamneses`, com o mesmo editor da evolução. Nos tipos de `session-notes`, `appointmentId` é o id do paciente.
+- Rascunho vai sozinho. Depois de salva, a mudança só vale quando a pessoa salva de novo. Não guarda versões anteriores: não prometer isso na tela.
+- As cópias deste aparelho usam outro prefixo (`poltrona-anamnese:`) e outra cifra, para nunca se misturarem com as da evolução.
+
+## Confirmação e versão nova
+
+- Excluir, encerrar, cancelar, inativar, remover, descartar e desfazer perguntam antes, com `ConfirmDialog` ou um passo na mesma janela. O botão da pergunta repete o nome da ação. Salvar e registrar pagamento não perguntam.
+- Todo `import()` passa por `loadPart`: em aba aberta desde antes de uma publicação, o arquivo não existe mais, e a pessoa precisa saber que é só recarregar. Nunca recarregar sozinho.
 
 ## Recibo
 

@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { parseISO } from "date-fns";
-import { NotebookPen } from "lucide-react";
+import { NotebookPen, Trash2 } from "lucide-react";
 import { useOpenNote } from "@/features/session-notes/hooks/use-open-note";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
@@ -22,6 +23,7 @@ import type { ChangeTimeFormData } from "../schemas/schedule.schema";
 import type { ScheduledSession } from "../types/schedule.types";
 import { ChangeTimeForm } from "./change-time-form";
 import { EndSlotForm } from "./end-slot-form";
+import { RemoveSessionStep } from "./remove-session-step";
 
 interface SessionDialogProps {
   /** Nula fecha a janela. */
@@ -45,7 +47,7 @@ export function SessionDialog({ session, onClose, ...props }: SessionDialogProps
 type SessionDetailsProps = SessionDialogProps & { session: ScheduledSession };
 
 function SessionDetails({ session, today, onClose, hideCustomerLink }: SessionDetailsProps) {
-  const [step, setStep] = useState<"details" | "time" | "end">("details");
+  const [step, setStep] = useState<"details" | "time" | "end" | "cancel" | "remove">("details");
   const saveSession = useSaveSession();
   const changeSlot = useChangeSlot();
   const { openNote, isPending: isOpeningNote } = useOpenNote();
@@ -57,6 +59,15 @@ function SessionDetails({ session, today, onClose, hideCustomerLink }: SessionDe
   const canChangeSlot = slotDate === date && date >= today;
   const canWriteNote = date <= today && status !== SessionStatus.CANCELED;
   const back = () => setStep("details");
+
+  const changeStatus = (next: SessionStatus) =>
+    saveSession.mutate({ session, change: { status: next } }, { onSuccess: onClose });
+
+  const chooseStatus = (next: SessionStatus) => {
+    if (next === status) onClose();
+    else if (next === SessionStatus.CANCELED) setStep("cancel");
+    else changeStatus(next);
+  };
 
   const changeTime = ({ isForAll, ...next }: ChangeTimeFormData) => {
     if (isForAll && slotId && slotDate) {
@@ -96,11 +107,7 @@ function SessionDetails({ session, today, onClose, hideCustomerLink }: SessionDe
                     className="min-h-11 justify-start px-3 text-base"
                     aria-pressed={isCurrent}
                     disabled={isPending}
-                    onClick={() =>
-                      isCurrent
-                        ? onClose()
-                        : saveSession.mutate({ session, change: { status: option } }, { onSuccess: onClose })
-                    }
+                    onClick={() => chooseStatus(option)}
                   >
                     <Icon aria-hidden />
                     {SESSION_STATUS_LABELS[option]}
@@ -137,6 +144,10 @@ function SessionDetails({ session, today, onClose, hideCustomerLink }: SessionDe
                 Encerrar horário fixo
               </Button>
             )}
+            <Button variant="destructive" disabled={isPending} onClick={() => setStep("remove")}>
+              <Trash2 aria-hidden />
+              Excluir sessão
+            </Button>
             {!hideCustomerLink && (
               <Button
                 variant="ghost"
@@ -164,6 +175,29 @@ function SessionDetails({ session, today, onClose, hideCustomerLink }: SessionDe
           onBack={back}
         />
       )}
+
+      {step === "cancel" && (
+        <>
+          <p>
+            <strong>Desmarcar esta sessão?</strong> Ela continua na agenda como desmarcada, e dá para
+            marcar de novo.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" disabled={isPending} onClick={back}>
+              Voltar
+            </Button>
+            <Button
+              variant="destructive"
+              loading={isPending}
+              onClick={() => changeStatus(SessionStatus.CANCELED)}
+            >
+              Desmarcar
+            </Button>
+          </DialogFooter>
+        </>
+      )}
+
+      {step === "remove" && <RemoveSessionStep session={session} onDone={onClose} onBack={back} />}
 
       {step === "end" && slotId && slotDate && (
         <>

@@ -19,7 +19,40 @@ export function createDemoScheduleRepository(
     store.slots.push({ id: crypto.randomUUID(), ...slot });
   };
 
+  const saveSession: ScheduleRepository["saveSession"] = async (
+    { slotId, slotDate, appointmentId, ...session },
+    change,
+  ) => {
+    const saved = store.appointments.find((row) =>
+      slotId ? row.weekly_slot_id === slotId && row.slot_date === slotDate : row.id === appointmentId,
+    );
+    const row = saved ?? {
+      id: crypto.randomUUID(),
+      customer_id: session.customerId,
+      weekly_slot_id: slotId,
+      slot_date: slotDate,
+      session_date: session.date,
+      start_time: session.startTime,
+      status: session.status,
+    };
+    row.session_date = change.date ?? row.session_date;
+    row.start_time = change.startTime ?? row.start_time;
+    row.status = change.status ?? row.status;
+    if (!saved) store.appointments.push(row);
+    return row.id;
+  };
+
   return {
+    saveSession,
+
+    async removeSession(session) {
+      if (store.notes.some((note) => note.appointmentId === session.appointmentId)) {
+        throw Object.assign(new Error("Esta sessão tem evolução."), { code: "PL004" });
+      }
+      if (session.slotId) await saveSession(session, { status: SessionStatus.DELETED });
+      else store.appointments = store.appointments.filter(({ id }) => id !== session.appointmentId);
+    },
+
     async listBetween(from, to, customerId) {
       const ofCustomer = (row: { customer_id: string }) => !customerId || row.customer_id === customerId;
       return scheduledSessions({
@@ -48,26 +81,6 @@ export function createDemoScheduleRepository(
         start_time: startTime,
         status: SessionStatus.SCHEDULED,
       });
-    },
-
-    async saveSession({ slotId, slotDate, appointmentId, ...session }, change) {
-      const saved = store.appointments.find((row) =>
-        slotId ? row.weekly_slot_id === slotId && row.slot_date === slotDate : row.id === appointmentId,
-      );
-      const row = saved ?? {
-        id: crypto.randomUUID(),
-        customer_id: session.customerId,
-        weekly_slot_id: slotId,
-        slot_date: slotDate,
-        session_date: session.date,
-        start_time: session.startTime,
-        status: session.status,
-      };
-      row.session_date = change.date ?? row.session_date;
-      row.start_time = change.startTime ?? row.start_time;
-      row.status = change.status ?? row.status;
-      if (!saved) store.appointments.push(row);
-      return row.id;
     },
 
     async createSlot({ customerId, startDate, startTime }) {

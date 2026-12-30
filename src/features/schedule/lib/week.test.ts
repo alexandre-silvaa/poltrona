@@ -45,6 +45,17 @@ describe("semana de um dia", () => {
   });
 });
 
+describe("sessão excluída", () => {
+  it("some só no dia dela, mesmo que tenha sido movida", () => {
+    const input = { slots: [slot()], from: "2026-12-28", to: "2027-01-10" };
+    for (const session_date of ["2026-12-29", "2026-12-31"]) {
+      expect(summary({ ...input, appointments: [appointment({ status: "DELETED", session_date })] })).toEqual([
+        "2027-01-05 14:00 SCHEDULED",
+      ]);
+    }
+  });
+});
+
 describe("horário fixo", () => {
   it("cai no mesmo dia da semana em que começou", () => {
     expect(summary({ slots: [slot()] })).toEqual(["2026-12-29 14:00 SCHEDULED"]);

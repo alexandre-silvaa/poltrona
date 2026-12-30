@@ -52,6 +52,8 @@ export const APPOINTMENT_COLUMNS = [
 export const NOTE_COLUMNS = ["appointment_id", "version", "finished_at", "saved_at", "created_at"] as const;
 export const NOTE_VERSION_COLUMNS = ["appointment_id", "version", "saved_at"] as const;
 
+export const ANAMNESIS_COLUMNS = ["customer_id", "version", "finished_at", "saved_at", "created_at"] as const;
+
 export type BackupCustomer = Pick<Tables<"customers">, (typeof CUSTOMER_COLUMNS)[number]> & {
   /** Nulo se o registro não abriu na hora da cópia. */
   content: StoredCustomerContent | null;
@@ -74,6 +76,10 @@ export type BackupNoteVersion = Pick<
   (typeof NOTE_VERSION_COLUMNS)[number]
 > & { content: NoteContent | null };
 
+export type BackupAnamnesis = Pick<Tables<"customer_anamneses">, (typeof ANAMNESIS_COLUMNS)[number]> & {
+  content: NoteContent | null;
+};
+
 /** Tudo o que a conta tem, já aberto. Só existe na memória e dentro do arquivo cifrado. */
 export type BackupContent = {
   customers: BackupCustomer[];
@@ -85,6 +91,7 @@ export type BackupContent = {
   profile: StoredProfile | null;
   notes: BackupNote[];
   noteVersions: BackupNoteVersion[];
+  anamneses: BackupAnamnesis[];
 };
 
 const idsOf = (rows: { id: string }[]) => new Set(rows.map(({ id }) => id));
@@ -92,7 +99,7 @@ const hasNoRepeats = (keys: string[]) => new Set(keys).size === keys.length;
 
 /** Sem repetição e sem ligação solta. Falha se outro aparelho gravou durante a leitura. */
 export function isConsistent(content: BackupContent): boolean {
-  const { customers, plans, payments, slots, appointments, notes, noteVersions } = content;
+  const { customers, plans, payments, slots, appointments, notes, noteVersions, anamneses } = content;
   const appointmentIds = idsOf(appointments);
   const noted = notes.map((note) => note.appointment_id);
   const customerIds = idsOf(customers);
@@ -106,7 +113,9 @@ export function isConsistent(content: BackupContent): boolean {
     hasNoRepeats(noted) &&
     noted.every((id) => appointmentIds.has(id)) &&
     hasNoRepeats(noteVersions.map((row) => `${row.appointment_id} ${row.version}`)) &&
-    noteVersions.every((row) => noted.includes(row.appointment_id))
+    noteVersions.every((row) => noted.includes(row.appointment_id)) &&
+    hasNoRepeats(anamneses.map((row) => row.customer_id)) &&
+    anamneses.every((row) => customerIds.has(row.customer_id))
   );
 }
 
@@ -116,14 +125,15 @@ export const countUnreadable = ({
   profile,
   notes,
   noteVersions,
+  anamneses,
 }: BackupContent): number =>
-  [...customers, ...notes, ...noteVersions].filter(({ content }) => content === null).length +
+  [...customers, ...notes, ...noteVersions, ...anamneses].filter(({ content }) => content === null).length +
   payments.filter(({ unreadable }) => unreadable).length +
   (profile && !profile.content ? 1 : 0);
 
 /** Os ids são trocados porque os antigos podem ainda existir, na conta de onde a cópia saiu. */
 export function withNewIds(content: BackupContent): BackupContent {
-  const { customers, plans, payments, slots, appointments, profile, notes, noteVersions } = content;
+  const { customers, plans, payments, slots, appointments, profile, notes, noteVersions, anamneses } = content;
   const newIds = new Map(
     [customers, plans, payments, slots, appointments].flatMap((rows) =>
       rows.map(({ id }) => [id, crypto.randomUUID() as string]),
@@ -150,5 +160,6 @@ export function withNewIds(content: BackupContent): BackupContent {
     profile,
     notes: notes.map((row) => ({ ...row, appointment_id: next(row.appointment_id) })),
     noteVersions: noteVersions.map((row) => ({ ...row, appointment_id: next(row.appointment_id) })),
+    anamneses: anamneses.map((row) => ({ ...row, customer_id: next(row.customer_id) })),
   };
 }

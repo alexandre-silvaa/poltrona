@@ -13,12 +13,16 @@ import { SchedulePage } from "@/features/schedule/pages/schedule.page";
 import { NotePageSkeleton } from "@/features/session-notes/components/note-page-skeleton";
 import { VaultGate } from "@/features/vault/components/vault-gate";
 import { VaultSettingsPage } from "@/features/vault/pages/vault-settings.page";
+import { loadPart } from "@/shared/lib/load-part";
 import { DashboardLayout } from "@/shared/layouts/dashboard.layout";
 import { ProtectedRoute } from "./protected-route";
 import { PublicRoute } from "./public-route";
 import { RouteErrorBoundary } from "./error-boundary";
 
-const SessionNotePage = lazy(() => import("@/features/session-notes/pages/session-note.page"));
+const SessionNotePage = lazy(() =>
+  loadPart(() => import("@/features/session-notes/pages/session-note.page")),
+);
+const AnamnesisPage = lazy(() => loadPart(() => import("@/features/anamnesis/pages/anamnesis.page")));
 
 const router = createBrowserRouter([
   // Aberta a todos, com ou sem login
@@ -84,6 +88,14 @@ const router = createBrowserRouter([
                 element: (
                   <Suspense fallback={<NotePageSkeleton />}>
                     <SessionNotePage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: "/customers/:id/anamnesis",
+                element: (
+                  <Suspense fallback={<NotePageSkeleton />}>
+                    <AnamnesisPage />
                   </Suspense>
                 ),
               },

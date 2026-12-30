@@ -35,7 +35,7 @@ problems as (
     from unnest(array[
       'profiles', 'customers', 'billing_plans', 'payments', 'vault_keys', 'backup_status',
       'weekly_slots', 'appointments', 'professional_profiles', 'session_notes',
-      'session_note_versions', 'vault_devices'
+      'session_note_versions', 'vault_devices', 'customer_anamneses'
     ]) as expected (name)
    where not exists (select 1 from tables t where t.name = expected.name)
 
@@ -69,9 +69,9 @@ problems as (
       or has_any_column_privilege('anon', t.oid, 'select, insert, update, references')
 
   union all
-  -- Só o aparelho autorizado pode ser removido.
+  -- Só o aparelho autorizado e a sessão avulsa sem evolução podem ser removidos.
   select 6, 'Dá para apagar registros de: ' || name
-    from tables where name <> 'vault_devices' and has_table_privilege('authenticated', oid, 'delete')
+    from tables where name not in ('vault_devices', 'appointments') and has_table_privilege('authenticated', oid, 'delete')
 
   union all
   select 6, 'Dá para esvaziar a tabela: ' || name

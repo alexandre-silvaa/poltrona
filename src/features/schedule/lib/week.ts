@@ -79,6 +79,7 @@ export function sessionsBetween({ slots, appointments, from, to }: SessionsBetwe
     const key = slotId && slotDate ? slotKey(slotId, slotDate) : row.id;
     replaced.add(key);
 
+    if (status === SessionStatus.DELETED) continue;
     if (row.session_date < from || row.session_date > to) continue;
     // O horário fixo terminou antes deste dia: só fica o que chegou a acontecer.
     const lastDate = slotId && lastDates.get(slotId);

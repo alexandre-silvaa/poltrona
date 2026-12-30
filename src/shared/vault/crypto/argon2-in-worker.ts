@@ -7,7 +7,7 @@ export function argon2idInWorker(input: Argon2idInput): Promise<Bytes> {
     const worker = new Worker(new URL("./argon2.worker.ts", import.meta.url), { type: "module" });
     const fail = () => {
       worker.terminate();
-      reject(new Error("Não foi possível abrir o cofre neste aparelho. Feche outras abas e tente de novo."));
+      reject(new Error("Não foi possível abrir o cofre neste aparelho. Feche outras abas, recarregue a página e tente de novo."));
     };
 
     worker.onmessage = ({ data }: MessageEvent<{ result: Bytes | null }>) => {

@@ -5,6 +5,7 @@ export const SESSION_STATUS_LABELS: Record<SessionStatus, string> = {
   DONE: "Aconteceu",
   MISSED: "Faltou",
   CANCELED: "Desmarcada",
+  DELETED: "Excluída",
 };
 
 /** Das 6h às 23h, de meia em meia hora. */

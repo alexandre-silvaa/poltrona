@@ -4,11 +4,11 @@ import { Button } from "@/shared/components/ui/button";
 import type { AutosaveState } from "../lib/note-autosave";
 
 /** Discreto: muda a cada poucos segundos. O que pede atenção vai em `NoteSaveProblem`. */
-export function NoteSaveStatus({ state }: { state: AutosaveState }) {
-  return <p className="min-h-6 text-muted-foreground tabular-nums">{describe(state)}</p>;
+export function NoteSaveStatus({ state, unsentText }: { state: AutosaveState; unsentText: string }) {
+  return <p className="min-h-6 text-muted-foreground tabular-nums">{describe(state, unsentText)}</p>;
 }
 
-function describe(state: AutosaveState): string {
+function describe(state: AutosaveState, unsentText: string): string {
   switch (state.kind) {
     case "idle":
       return "O texto é salvo sozinho.";
@@ -17,7 +17,7 @@ function describe(state: AutosaveState): string {
     case "saved":
       return `Salvo às ${format(parseISO(state.at), "HH:mm")}.`;
     case "unsent":
-      return "Correção ainda não salva.";
+      return unsentText;
     case "failed":
     case "changed":
       return "Não salvo.";
@@ -41,7 +41,7 @@ export function NoteSaveProblem({ state, isJoining, onJoin, onRetry }: NoteSaveP
           </Button>
         }
       >
-        Esta evolução mudou em outra aba ou aparelho. Nada foi perdido: junte os dois textos para
+        Este texto mudou em outra aba ou aparelho. Nada foi perdido: junte os dois textos para
         continuar.
       </Problem>
     );

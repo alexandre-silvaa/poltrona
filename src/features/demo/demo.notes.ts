@@ -55,6 +55,21 @@ const DRAFT = [paragraph("Falou da viagem e do reencontro com a família. Retoma
 const CORRECTED = 5;
 const BEFORE_CORRECTION = [paragraph("Falou das férias e da dificuldade de não planejar cada dia.")];
 
+/** Inventada e neutra, como os outros textos. */
+export function createDemoAnamnesis(customerId: string, at: string): StoredNote {
+  const savedAt = parseISO(at).toISOString();
+  const doc = node(
+    "doc",
+    heading("Motivo da procura"),
+    paragraph("Quer um espaço para pensar na mudança de trabalho, que vem adiando há alguns meses."),
+    heading("Família e rotina"),
+    list("Mora com a irmã", "Trabalha durante o dia e estuda à noite", "Desenha nos fins de semana"),
+    heading("Atendimentos anteriores"),
+    paragraph("Fez análise por um ano, em outra cidade. Guarda boa lembrança."),
+  );
+  return { appointmentId: customerId, content: { doc }, version: 1, finishedAt: savedAt, savedAt };
+}
+
 /** Todas as sessões que aconteceram têm evolução, menos as três mais recentes: uma delas tem só o rascunho. */
 export function createDemoNotes(appointments: Appointment[]): {
   notes: StoredNote[];

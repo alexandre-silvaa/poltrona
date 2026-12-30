@@ -18,6 +18,8 @@ const STATUS_STYLES: Record<SessionStatus, string> = {
   SCHEDULED: "border-primary bg-primary text-primary-foreground hover:bg-primary/85",
   DONE: "border-success/40 bg-success/10 text-foreground hover:bg-success/20",
   MISSED: "border-danger/50 bg-danger/10 text-danger hover:bg-danger/20",
+  // Nunca chega à grade.
+  DELETED: "",
   CANCELED: "border-dashed border-input bg-card text-muted-foreground line-through hover:bg-muted",
 };
 

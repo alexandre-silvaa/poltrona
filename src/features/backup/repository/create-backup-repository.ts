@@ -9,6 +9,7 @@ import type { VaultSession } from "@/shared/vault/vault-session";
 import {
   isConsistent,
   withNewIds,
+  type BackupAnamnesis,
   type BackupContent,
   type BackupCustomer,
   type BackupNote,
@@ -155,9 +156,35 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
       ),
     );
 
+  const readAnamneses = async (): Promise<BackupAnamnesis[]> => {
+    const rows = await fetchAll((from, to) =>
+      client
+        .from("customer_anamneses")
+        .select("customer_id, version, finished_at, saved_at, created_at, sealed", { count: "exact" })
+        .order("customer_id")
+        .range(from, to),
+    );
+    return Promise.all(
+      rows.map(async ({ sealed, ...row }) => ({
+        ...row,
+        content: await vault.tryUnseal<NoteContent>("customer_anamneses", row.customer_id, sealed),
+      })),
+    );
+  };
+
   return {
     async readAll(): Promise<BackupContent> {
-      const [customers, plans, payments, slots, appointments, profile, notes, noteVersions] = await Promise.all([
+      const [
+        customers,
+        plans,
+        payments,
+        slots,
+        appointments,
+        profile,
+        notes,
+        noteVersions,
+        anamneses,
+      ] = await Promise.all([
         readCustomers(),
         readPlans(),
         readPayments(),
@@ -166,8 +193,19 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
         readProfile(),
         readNotes(),
         readNoteVersions(),
+        readAnamneses(),
       ]);
-      const content = { customers, plans, payments, slots, appointments, profile, notes, noteVersions };
+      const content = {
+        customers,
+        plans,
+        payments,
+        slots,
+        appointments,
+        profile,
+        notes,
+        noteVersions,
+        anamneses,
+      };
       if (!isConsistent(content)) throw new BackupError("backup_changed_while_reading");
       return content;
     },
@@ -175,7 +213,7 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
     /** Só funciona em conta sem pacientes. Devolve quantos pacientes voltaram. */
     async restore(content: BackupContent): Promise<number> {
       if (!isConsistent(content)) throw new BackupError("backup_damaged");
-      const { customers, plans, payments, slots, appointments, profile, notes, noteVersions } =
+      const { customers, plans, payments, slots, appointments, profile, notes, noteVersions, anamneses } =
         withNewIds(content);
 
       const sealedCustomers = await Promise.all(
@@ -191,6 +229,13 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
         }),
       );
 
+      const sealedAnamneses = await Promise.all(
+        anamneses.map(async ({ content: opened, ...row }) => ({
+          ...row,
+          sealed: await vault.seal("customer_anamneses", row.customer_id, opened ?? LOST_NOTE),
+        })),
+      );
+
       const { data, error } = await client.rpc("restore_backup", {
         p_customers: sealedCustomers satisfies Json,
         p_plans: plans satisfies Json,
@@ -203,6 +248,7 @@ export function createBackupRepository(client: SupabaseClient<Database>, vault: 
           : null,
         p_notes: (await sealNotes(notes)) satisfies Json,
         p_note_versions: (await sealNotes(noteVersions)) satisfies Json,
+        p_anamneses: sealedAnamneses satisfies Json,
       });
       if (error) throw error;
       return data;

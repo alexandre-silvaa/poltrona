@@ -36,7 +36,11 @@ const SUPABASE_ERROR_MESSAGES: Record<string, string> = {
   backup_changed_while_reading: "Algo mudou durante a leitura. Tente de novo.",
 
   // Evolução (NoteChangedError)
-  note_changed: "A evolução mudou em outra aba ou aparelho.",
+  note_changed: "O texto mudou em outra aba ou aparelho.",
+
+  // Parte do site que não chegou (PartNotLoadedError)
+  new_version: "Saiu uma versão nova da Poltrona. Recarregue a página para continuar.",
+  offline: "Não deu para carregar esta parte. Confira a conexão e recarregue a página.",
 
   // Postgres Database Errors (Postgrest codes)
   "23505": "Este registro já existe.", // unique_violation
@@ -45,6 +49,7 @@ const SUPABASE_ERROR_MESSAGES: Record<string, string> = {
   PL001: "Este horário fixo já mudou. Recarregue a página e confira.", // change_weekly_slot
   PL002: "O código venceu. Peça outro.", // release_vault_device
   PL003: "Já são 20 aparelhos autorizados. Remova um na página Cofre.", // vault_devices
+  PL004: "Esta sessão tem evolução e não pode ser excluída.", // appointments
   "23503": "Registro dependente não encontrado.", // foreign_key_violation
   "42501": "Você não tem permissão para realizar esta ação.", // RLS / permission_denied
   PGRST116: "Nenhum resultado encontrado.", // 0 rows returned

@@ -62,6 +62,7 @@ const content: BackupContent = {
   },
   notes: [],
   noteVersions: [],
+  anamneses: [],
 };
 
 let vault: VaultSession;
@@ -136,7 +137,7 @@ describe("arquivo da cópia de segurança", () => {
       keys,
       sealed: await vault.seal("backup:v1", CREATED_AT, old),
     };
-    expect(await open(JSON.stringify(file))).toEqual({ ...old, slots: [], appointments: [], profile: null, notes: [], noteVersions: [] });
+    expect(await open(JSON.stringify(file))).toEqual({ ...old, slots: [], appointments: [], profile: null, notes: [], noteVersions: [], anamneses: [] });
   });
 
   it("abre um arquivo da versão 2, que não tinha perfil", async () => {
@@ -151,7 +152,7 @@ describe("arquivo da cópia de segurança", () => {
       keys,
       sealed: await vault.seal("backup:v2", CREATED_AT, old),
     };
-    expect(await open(JSON.stringify(file))).toEqual({ ...old, profile: null, notes: [], noteVersions: [] });
+    expect(await open(JSON.stringify(file))).toEqual({ ...old, profile: null, notes: [], noteVersions: [], anamneses: [] });
   });
 
   it("abre um arquivo da versão 3, que não tinha evoluções", async () => {
@@ -166,11 +167,11 @@ describe("arquivo da cópia de segurança", () => {
       keys,
       sealed: await vault.seal("backup:v3", CREATED_AT, old),
     };
-    expect(await open(JSON.stringify(file))).toEqual({ ...old, notes: [], noteVersions: [] });
+    expect(await open(JSON.stringify(file))).toEqual({ ...old, notes: [], noteVersions: [], anamneses: [] });
   });
 
   it("avisa às versões antigas que tem mais coisa", () => {
-    expect(readBackupFile(text).v).toBe(4);
+    expect(readBackupFile(text).v).toBe(5);
   });
 
   it.each([

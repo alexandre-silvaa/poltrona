@@ -1,6 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  ANAMNESIS_COLUMNS,
   APPOINTMENT_COLUMNS,
   CUSTOMER_COLUMNS,
   NOTE_COLUMNS,
@@ -95,6 +96,16 @@ const noteVersion = (change: Row = {}): Row => ({
   ...change,
 });
 
+const anamnesis = (change: Row = {}): Row => ({
+  customer_id: id(1),
+  sealed: SEALED,
+  version: 4,
+  finished_at: "2026-01-12T11:00:00Z",
+  saved_at: "2026-01-13T09:00:00Z",
+  created_at: "2026-01-12T10:00:00Z",
+  ...change,
+});
+
 const restore = (
   user: string,
   customers = [customer()],
@@ -105,16 +116,18 @@ const restore = (
   profile: string | null = null,
   notes = [note()],
   noteVersions = [noteVersion()],
+  anamneses = [anamnesis()],
 ) =>
   queryAs<{ restored: number }>(
     db,
     user,
-    "select public.restore_backup($1, $2, $3, $4, $5, $6, $7, $8) as restored",
+    "select public.restore_backup($1, $2, $3, $4, $5, $6, $7, $8, $9) as restored",
     [
       ...[customers, plans, payments, slots, appointments].map((rows) => JSON.stringify(rows)),
       profile,
       JSON.stringify(notes),
       JSON.stringify(noteVersions),
+      JSON.stringify(anamneses),
     ],
   );
 
@@ -147,6 +160,7 @@ describe("restaurar uma cópia", () => {
     await same("appointments", appointment());
     await same("session_notes", note(), "appointment_id");
     await same("session_note_versions", noteVersion(), "appointment_id");
+    await same("customer_anamneses", anamnesis(), "customer_id");
   });
 
   it("o site e as cópias da versão anterior, sem agenda, continuam funcionando", async () => {
@@ -215,10 +229,12 @@ describe("restaurar uma cópia", () => {
     ["evolução em texto aberto", [ANA, ...KEEP, [note({ sealed: "Paciente relatou" })]]],
     ["evolução sem sessão", [ANA, ...KEEP, [note({ appointment_id: id(9) })]]],
     ["versão anterior sem evolução", [ANA, ...KEEP, []]],
+    ["anamnese em texto aberto", [ANA, ...KEEP, undefined, undefined, [anamnesis({ sealed: "Queixa" })]]],
+    ["anamnese sem paciente", [ANA, ...KEEP, undefined, undefined, [anamnesis({ customer_id: id(9) })]]],
   ])("com %s, desfaz tudo", async (_, args) => {
     await expect(restore(...args)).rejects.toBeDefined();
     const tables = ["customers", "billing_plans", "payments", "weekly_slots", "appointments"];
-    for (const table of [...tables, "professional_profiles", "session_notes", "session_note_versions"]) {
+    for (const table of [...tables, "professional_profiles", "session_notes", "session_note_versions", "customer_anamneses"]) {
       expect(await count(ANA, table)).toBe(0);
     }
   });
@@ -309,6 +325,7 @@ describe("nada fica de fora da cópia", () => {
     ["professional_profiles", []],
     ["session_notes", NOTE_COLUMNS],
     ["session_note_versions", NOTE_VERSION_COLUMNS],
+    ["customer_anamneses", ANAMNESIS_COLUMNS],
   ])("toda coluna de %s vai na cópia", async (table, copied) => {
     // O dono é a conta que restaura, a cifra é refeita e a data de alteração é do banco.
     const rebuilt = ["owner_id", "updated_at", "sealed"];
@@ -326,6 +343,7 @@ describe("nada fica de fora da cópia", () => {
       "professional_profiles",
       "session_notes",
       "session_note_versions",
+      "customer_anamneses",
     ];
     const leftOut = [
       "backup_status", // só a data do último arquivo
