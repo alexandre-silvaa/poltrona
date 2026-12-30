@@ -4,6 +4,7 @@ import { todayISODate } from "@/features/payments/constants/payment.labels";
 import type { Database } from "@/shared/@types/database.types";
 import { fetchAll } from "@/shared/infrastructure/supabase/fetch-all";
 import type { VaultSession } from "@/shared/vault/vault-session";
+import { SessionStatus } from "@/shared/types/domain.enums";
 import { isSlotOpen, scheduledSessions } from "../lib/scheduled-sessions";
 import type {
   NewSessionDTO,
@@ -51,7 +52,61 @@ export function createSupabaseScheduleRepository(
     );
   }
 
+  /** Devolve o id da linha, que pode ter nascido agora. */
+  async function saveSession(session: Session, change: SessionChange): Promise<string> {
+    const { slotId, slotDate, appointmentId } = session;
+
+    if (slotId && slotDate && !appointmentId) {
+      // Outro aparelho pode ter criado a linha: a chave única faz os dois mexerem na mesma.
+      const { data, error } = await client
+        .from("appointments")
+        .upsert(
+          {
+            owner_id: vault.ownerId(),
+            customer_id: session.customerId,
+            weekly_slot_id: slotId,
+            slot_date: slotDate,
+            session_date: change.date ?? session.date,
+            start_time: change.startTime ?? session.startTime,
+            status: change.status ?? session.status,
+          },
+          { onConflict: "weekly_slot_id,slot_date" },
+        )
+        .select("id")
+        .single();
+      if (error) throw error;
+      return data.id;
+    }
+
+    // `single` acusa se a sessão não existe mais, em vez de fingir que gravou.
+    const { data, error } = await client
+      .from("appointments")
+      .update({
+        session_date: change.date,
+        start_time: change.startTime,
+        status: change.status,
+      })
+      .eq("id", appointmentId!)
+      .select("id")
+      .single();
+    if (error) throw error;
+    return data.id;
+  }
+
   return {
+    saveSession,
+
+    /** O banco recusa (PL004) se houver evolução. */
+    async removeSession(session: Session): Promise<void> {
+      if (session.slotId) {
+        // Sem a linha, o horário fixo faria a sessão aparecer de novo.
+        await saveSession(session, { status: SessionStatus.DELETED });
+        return;
+      }
+      const { error } = await client.from("appointments").delete().eq("id", session.appointmentId!);
+      if (error) throw error.code === "23503" ? { ...error, code: "PL004" } : error;
+    },
+
     async listBetween(from: string, to: string, customerId?: string): Promise<ScheduledSession[]> {
       const [slots, appointments] = await Promise.all([
         fetchAll((first, last) => {
@@ -98,47 +153,6 @@ export function createSupabaseScheduleRepository(
         start_time: startTime,
       });
       if (error) throw error;
-    },
-
-    /** Devolve o id da linha, que pode ter nascido agora. */
-    async saveSession(session: Session, change: SessionChange): Promise<string> {
-      const { slotId, slotDate, appointmentId } = session;
-
-      if (slotId && slotDate && !appointmentId) {
-        // Outro aparelho pode ter criado a linha: a chave única faz os dois mexerem na mesma.
-        const { data, error } = await client
-          .from("appointments")
-          .upsert(
-            {
-              owner_id: vault.ownerId(),
-              customer_id: session.customerId,
-              weekly_slot_id: slotId,
-              slot_date: slotDate,
-              session_date: change.date ?? session.date,
-              start_time: change.startTime ?? session.startTime,
-              status: change.status ?? session.status,
-            },
-            { onConflict: "weekly_slot_id,slot_date" },
-          )
-          .select("id")
-          .single();
-        if (error) throw error;
-        return data.id;
-      }
-
-      // `single` acusa se a sessão não existe mais, em vez de fingir que gravou.
-      const { data, error } = await client
-        .from("appointments")
-        .update({
-          session_date: change.date,
-          start_time: change.startTime,
-          status: change.status,
-        })
-        .eq("id", appointmentId!)
-        .select("id")
-        .single();
-      if (error) throw error;
-      return data.id;
     },
 
     async createSlot({ customerId, startDate, startTime }: NewSlotDTO): Promise<void> {

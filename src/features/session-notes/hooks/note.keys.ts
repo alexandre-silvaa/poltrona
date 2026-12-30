@@ -7,5 +7,6 @@ export const noteKeys = {
   toWrite: (from: string, to: string) => [...noteKeys.lists, "to-write", { from, to }] as const,
   versions: (appointmentId: string, version: number) =>
     [...noteKeys.lists, "versions", appointmentId, version] as const,
+  exists: (appointmentId: string | null) => [...noteKeys.lists, "exists", appointmentId] as const,
   opened: (appointmentId: string) => ["session-note", appointmentId] as const,
 };

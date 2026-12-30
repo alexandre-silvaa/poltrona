@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/shared/infrastructure/supabase/supabase-errors";
+import { PartNotLoadedError } from "@/shared/lib/load-part";
 import { VaultError } from "@/shared/vault/vault-error";
 
 interface AppMutationMeta extends Record<string, unknown> {
@@ -29,7 +30,13 @@ const isShownElsewhere = (error: unknown) =>
 
 function showError(error: unknown, fallback?: string) {
   if (isShownElsewhere(error)) return;
-  toast.error(getErrorMessage(error, fallback));
+  toast.error(
+    getErrorMessage(error, fallback),
+    // Recarregar tranca o cofre: quem decide a hora é a pessoa.
+    error instanceof PartNotLoadedError
+      ? { duration: Infinity, closeButton: true, action: { label: "Recarregar", onClick: () => location.reload() } }
+      : undefined,
+  );
 }
 
 const queryClient = new QueryClient({

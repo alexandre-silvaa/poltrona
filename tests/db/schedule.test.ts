@@ -69,11 +69,10 @@ describe("agenda isolada por conta", () => {
     }
   });
 
-  it("não apaga, nem a própria", async () => {
+  it("não apaga horário fixo, nem a sessão que veio dele", async () => {
     await addAppointment(ANA);
-    for (const table of ["appointments", "weekly_slots"]) {
-      await expect(queryAs(db, ANA, `delete from public.${table}`)).rejects.toThrow("permission denied");
-    }
+    await expect(queryAs(db, ANA, "delete from public.weekly_slots")).rejects.toThrow("permission denied");
+    expect(await queryAs(db, ANA, "delete from public.appointments returning id")).toEqual([]);
   });
 
   it("não liga a paciente de outra conta, ao criar ou alterar", async () => {

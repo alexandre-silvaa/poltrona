@@ -2,7 +2,9 @@ import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { anamnesisPath } from "@/features/anamnesis/lib/anamnesis-path";
 import { scheduleKeys } from "@/features/schedule/hooks/schedule.keys";
 import { useAppMutation } from "@/shared/hooks/use-app-mutation";
 import {
@@ -71,6 +73,7 @@ export function useCustomerForm({
   onSuccess,
 }: UseCustomerFormProps = {}) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const isEditing = !!customer;
 
   // O formulário é montado com `key` pelo consumidor; defaultValues basta.
@@ -106,7 +109,15 @@ export function useCustomerForm({
       // Lista, detalhe e opções de seletor dependem do nome/plano do paciente.
       queryClient.invalidateQueries({ queryKey: customerKeys.all });
       queryClient.invalidateQueries({ queryKey: scheduleKeys.all });
-      toast.success(isEditing ? "Paciente atualizado." : "Paciente cadastrado.");
+      if (isEditing) toast.success("Paciente atualizado.");
+      else {
+        toast.success("Paciente cadastrado.", {
+          // Em seguida vem a pergunta sobre gerar as cobranças: o atalho espera por ela.
+          duration: 30_000,
+          closeButton: true,
+          action: { label: "Escrever anamnese", onClick: () => navigate(anamnesisPath(savedCustomer.id)) },
+        });
+      }
       onSuccess?.(savedCustomer, data);
     },
   });

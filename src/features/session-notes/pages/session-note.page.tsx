@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { parseISO } from "date-fns";
 import { ArrowLeft, RotateCw } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
@@ -8,15 +7,13 @@ import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { SessionStatus } from "@/shared/types/domain.enums";
 import { formatFullDay } from "@/shared/utils/date";
-import { NoteEditor } from "../components/note-editor";
+import { NoteBody } from "../components/note-body";
 import { NotePageSkeleton } from "../components/note-page-skeleton";
-import { NoteText } from "../components/note-text";
-import type { ReadableNote } from "../hooks/use-note-editor";
-import { useOpenedNote, type OpenedNote } from "../hooks/use-opened-note";
-import { startOf } from "../lib/note-document";
-import { isKnownDocument } from "../lib/note-extensions";
+import { NoteVersionsButton } from "../components/note-versions-button";
+import { useOpenedNote } from "../hooks/use-opened-note";
 import { notesTabPath } from "../lib/note-path";
-import type { NoteSession, StoredNote } from "../types/session-note.types";
+import { sessionNoteTarget } from "../lib/session-note-target";
+import type { NoteSession } from "../types/session-note.types";
 
 /** Carregada só quando alguém abre uma evolução: o editor é a parte mais pesada do aplicativo. */
 export default function SessionNotePage() {
@@ -49,44 +46,15 @@ export default function SessionNotePage() {
   return (
     <div className="space-y-6">
       <Heading session={data.session} />
-      <NoteBody key={sessionId} {...data} />
+      <NoteBody
+        key={sessionId}
+        target={sessionNoteTarget(sessionId)}
+        saved={data.saved}
+        copy={data.copy}
+        exitPath={notesTabPath(data.session.customerId)}
+        versions={(version) => <NoteVersionsButton appointmentId={sessionId} version={version} />}
+      />
     </div>
-  );
-}
-
-const isReadable = (note: StoredNote | null): note is ReadableNote | null => !note || !!note.content;
-
-function NoteBody({ session, saved, copy }: OpenedNote) {
-  if (!isReadable(saved)) {
-    return (
-      <Blocked>
-        O texto desta evolução não abre com a chave do seu cofre. A edição está bloqueada para não
-        apagar o que está guardado.
-      </Blocked>
-    );
-  }
-  const start = startOf(saved, copy);
-  if (!isKnownDocument(start.content.doc)) {
-    return (
-      <>
-        <Blocked>
-          Esta evolução foi escrita em uma versão mais nova da Poltrona. Recarregue a página para
-          editar.
-        </Blocked>
-        <Card className="px-5 py-5 sm:px-6">
-          <NoteText doc={start.content.doc} />
-        </Card>
-      </>
-    );
-  }
-  return <NoteEditor session={session} saved={saved} start={start} />;
-}
-
-function Blocked({ children }: { children: ReactNode }) {
-  return (
-    <p role="alert" className="max-w-[70ch] rounded-md border border-danger/40 p-4 text-base">
-      {children}
-    </p>
   );
 }
 

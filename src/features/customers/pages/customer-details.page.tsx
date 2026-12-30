@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ArrowLeft, RotateCw, UserX } from "lucide-react";
+import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
@@ -11,6 +12,7 @@ import { ageOn, isMinorOn } from "@/shared/utils/age";
 import { countOf } from "@/shared/utils/count-of";
 import { formatFullDay } from "@/shared/utils/date";
 import { formatDocument } from "@/shared/utils/document";
+import { CustomerAnamnesisCard } from "@/features/anamnesis/components/customer-anamnesis-card";
 import { CustomerPaymentsCard } from "@/features/payments/components/customer-payments-card";
 import { todayISODate } from "@/features/payments/constants/payment.labels";
 import { CustomerScheduleTab } from "@/features/schedule/components/customer-schedule-tab";
@@ -137,7 +139,12 @@ function CustomerDetails({ customer }: { customer: CustomerWithBillingPlan }) {
       {activeTab === "evolucoes" && (
         <CustomerNotesTab customerId={customer.id} canCreate={customer.is_active} />
       )}
-      {activeTab === "cadastro" && <RegistrationTab customer={customer} onEdit={openEdit} />}
+      {activeTab === "cadastro" && (
+        <div className="space-y-6">
+          <RegistrationTab customer={customer} onEdit={openEdit} />
+          <CustomerAnamnesisCard customerId={customer.id} />
+        </div>
+      )}
 
       <CustomerFormDialog
         open={isEditOpen && !customer.unreadable}
@@ -173,6 +180,7 @@ function PaymentsTab({ customer, onEdit }: TabProps) {
 
 function RegistrationTab({ customer, onEdit }: TabProps) {
   const setActive = useSetCustomerActive(customer.id);
+  const [isInactivating, setIsInactivating] = useState(false);
   const plan = customer.billingPlan;
 
   return (
@@ -231,10 +239,21 @@ function RegistrationTab({ customer, onEdit }: TabProps) {
         <Button
           variant="outline"
           loading={setActive.isPending}
-          onClick={() => setActive.mutate(!customer.is_active)}
+          onClick={() => (customer.is_active ? setIsInactivating(true) : setActive.mutate(true))}
         >
           {customer.is_active ? "Inativar paciente" : "Reativar paciente"}
         </Button>
+        <ConfirmDialog
+          open={isInactivating}
+          title={`Inativar ${customer.name}?`}
+          confirmLabel="Inativar paciente"
+          isPending={setActive.isPending}
+          onConfirm={() => setActive.mutate(false, { onSuccess: () => setIsInactivating(false) })}
+          onClose={() => setIsInactivating(false)}
+        >
+          O horário fixo na agenda termina hoje. O histórico fica guardado, e dá para reativar depois,
+          mas o horário precisa ser criado de novo.
+        </ConfirmDialog>
       </div>
     </Card>
   );

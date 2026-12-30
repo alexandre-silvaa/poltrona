@@ -45,6 +45,29 @@ const fromSlot: ScheduledSession = {
   appointmentId: null,
 };
 
+describe("excluir", () => {
+  const alone = { ...fromSlot, key: "a1", slotId: null, slotDate: null, appointmentId: "a1" };
+
+  it("apaga a avulsa e marca o dia do horário fixo", async () => {
+    const { repository, requests } = await setup(({ method }) => (method === "DELETE" ? [] : { id: "a9" }));
+    await repository.removeSession(alone);
+    await repository.removeSession(fromSlot);
+    expect(requests[0]).toMatchObject({ method: "DELETE", path: "/appointments" });
+    expect(requests[0]!.params.get("id")).toBe("eq.a1");
+    expect(requests[1]).toMatchObject({
+      method: "POST",
+      body: { weekly_slot_id: "s1", slot_date: TODAY, status: "DELETED" },
+    });
+  });
+
+  it("diz que há evolução quando o banco não deixa apagar", async () => {
+    const vault = await createOpenVault();
+    const { client } = createFakeSupabase(() => ({ rows: { code: "23503", message: "fk" }, status: 409 }));
+    const repository = createSupabaseScheduleRepository(client, vault, () => TODAY);
+    await expect(repository.removeSession(alone)).rejects.toMatchObject({ code: "PL004" });
+  });
+});
+
 describe("ler a agenda", () => {
   it("junta o horário fixo e as avulsas, com o nome aberto no navegador", async () => {
     const { repository, requests, sent } = await setup(async ({ path }, vault) =>

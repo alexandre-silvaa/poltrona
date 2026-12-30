@@ -42,6 +42,25 @@ describe("agenda da demonstração", () => {
     expect(store.appointments).toHaveLength(1);
   });
 
+  it("exclui a avulsa e, no horário fixo, só aquele dia", async () => {
+    await repository.createSession({ customerId: marina, date: "2026-12-30", startTime: "10:00" });
+    await tuesdays();
+    for (const session of await repository.listBetween(...WEEK)) await repository.removeSession(session);
+    expect(await week()).toEqual([]);
+    expect(await week("2027-01-04", "2027-01-10")).toEqual(["Marina Lopes 2027-01-05 14:00 SCHEDULED"]);
+    expect(store.appointments.map(({ status }) => status)).toEqual(["DELETED"]);
+  });
+
+  it("não exclui a que tem evolução", async () => {
+    await repository.createSession({ customerId: marina, date: TODAY, startTime: "10:00" });
+    const [session] = await repository.listBetween(...WEEK);
+    store.notes = [
+      { appointmentId: session!.appointmentId!, content: null, version: 1, finishedAt: null, savedAt: TODAY },
+    ];
+    await expect(repository.removeSession(session!)).rejects.toMatchObject({ code: "PL004" });
+    expect(await week()).toHaveLength(1);
+  });
+
   it("muda o horário avulso e mantém a situação", async () => {
     await repository.createSession({ customerId: marina, date: TODAY, startTime: "10:00" });
     const [session] = await repository.listBetween(...WEEK);

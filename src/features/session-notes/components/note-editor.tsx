@@ -1,28 +1,32 @@
+import { useState, type ReactNode } from "react";
 import { EditorContent, useEditorState } from "@tiptap/react";
 import { useNavigate } from "react-router-dom";
+import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { useNoteEditor, type ReadableNote } from "../hooks/use-note-editor";
 import type { NoteStart } from "../lib/note-document";
-import { notesTabPath } from "../lib/note-path";
-import type { NoteSession } from "../types/session-note.types";
+import type { NoteTarget } from "../lib/note-target";
 import { NoteSaveProblem, NoteSaveStatus } from "./note-save-status";
 import { NoteToolbar } from "./note-toolbar";
-import { NoteVersionsButton } from "./note-versions-button";
 
 interface NoteEditorProps {
-  session: NoteSession;
+  target: NoteTarget;
   saved: ReadableNote | null;
   start: NoteStart;
+  exitPath: string;
+  versions?: (version: number) => ReactNode;
 }
 
-export function NoteEditor({ session, saved: initial, start }: NoteEditorProps) {
+export function NoteEditor({ target, saved: initial, start, exitPath, versions }: NoteEditorProps) {
   const navigate = useNavigate();
+  const { texts } = target;
+  const [isDiscarding, setIsDiscarding] = useState(false);
   const note = useNoteEditor({
-    appointmentId: session.appointmentId,
+    target,
     saved: initial,
     start,
-    onSubmitted: () => navigate(notesTabPath(session.customerId)),
+    onSubmitted: () => navigate(exitPath),
   });
   const { editor, state, saved, isFinished } = note;
   const isEmpty = useEditorState({ editor, selector: ({ editor: current }) => current.isEmpty });
@@ -45,20 +49,18 @@ export function NoteEditor({ session, saved: initial, start }: NoteEditorProps) 
               aria-hidden
               className="note-text pointer-events-none absolute top-5 left-5 text-muted-foreground sm:left-6"
             >
-              Escreva a evolução aqui.
+              {texts.placeholder}
             </p>
           )}
           <EditorContent editor={editor} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-border px-5 py-3 sm:px-6">
-          <NoteSaveStatus state={state} />
+          <NoteSaveStatus state={state} unsentText={texts.unsent} />
           <div className="flex flex-wrap items-center gap-2">
-            {isFinished && saved && saved.version > 1 && (
-              <NoteVersionsButton appointmentId={session.appointmentId} version={saved.version} />
-            )}
+            {isFinished && saved && saved.version > 1 && versions?.(saved.version)}
             {isFinished && state.kind === "unsent" && (
-              <Button variant="outline" disabled={note.isSubmitting} onClick={note.discard}>
-                Descartar correção
+              <Button variant="outline" disabled={note.isSubmitting} onClick={() => setIsDiscarding(true)}>
+                {texts.discard}
               </Button>
             )}
             <Button
@@ -66,17 +68,28 @@ export function NoteEditor({ session, saved: initial, start }: NoteEditorProps) 
               disabled={state.kind === "changed" || (isFinished && state.kind !== "unsent")}
               onClick={note.submit}
             >
-              {isFinished ? "Salvar correção" : "Concluir evolução"}
+              {isFinished ? texts.correct : texts.finish}
             </Button>
           </div>
         </div>
       </Card>
 
       <p className="max-w-[70ch] text-base text-muted-foreground">
-        {isFinished
-          ? "Evolução concluída. Ao salvar uma correção, o texto anterior fica guardado."
-          : "Conclua quando terminar. Depois ainda dá para corrigir, e cada correção guarda o texto anterior."}
+        {isFinished ? texts.finishedHint : texts.draftHint}
       </p>
+
+      <ConfirmDialog
+        open={isDiscarding}
+        title={texts.discardQuestion}
+        confirmLabel={texts.discard}
+        onConfirm={() => {
+          note.discard();
+          setIsDiscarding(false);
+        }}
+        onClose={() => setIsDiscarding(false)}
+      >
+        O texto volta a ser o que está salvo. O que você escreveu depois se perde.
+      </ConfirmDialog>
     </div>
   );
 }

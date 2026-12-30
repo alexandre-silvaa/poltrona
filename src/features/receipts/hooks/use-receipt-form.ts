@@ -12,6 +12,7 @@ import type { ProfessionalProfile } from "@/features/profile/types/profile.types
 import { useSessions } from "@/features/schedule/hooks/use-sessions";
 import type { ScheduledSession } from "@/features/schedule/types/schedule.types";
 import { useAppMutation } from "@/shared/hooks/use-app-mutation";
+import { loadPart } from "@/shared/lib/load-part";
 import { SessionStatus } from "@/shared/types/domain.enums";
 import { nextReceiptNumber, receiptOf } from "../lib/receipt";
 import { serviceText } from "../lib/service-text";
@@ -87,8 +88,8 @@ export function useReceiptForm({ payment, paidOn, profile, customer, usedNumbers
       if (!receipt) return;
       const blob =
         type === "pdf"
-          ? await (await import("../lib/receipt-pdf")).createReceiptPdf(receipt)
-          : await (await import("../lib/receipt-docx")).createReceiptDocx(receipt);
+          ? await (await loadPart(() => import("../lib/receipt-pdf"))).createReceiptPdf(receipt)
+          : await (await loadPart(() => import("../lib/receipt-docx"))).createReceiptDocx(receipt);
       // Primeiro o número fica guardado: um recibo entregue não pode repetir o de outro.
       if (payment.receiptNumber !== number) await paymentRepository.saveReceiptNumber(payment.id, number);
       downloadBlob(blob, `${receipt.fileName}.${type}`);

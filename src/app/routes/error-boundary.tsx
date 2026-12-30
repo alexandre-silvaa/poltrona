@@ -1,5 +1,6 @@
 import { isRouteErrorResponse, useRouteError, Link } from "react-router-dom";
 import { Button } from "@/shared/components/ui/button";
+import { PartNotLoadedError } from "@/shared/lib/load-part";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 
 function getErrorDetails(error: unknown) {
@@ -15,6 +16,19 @@ function getErrorDetails(error: unknown) {
       title: `Erro ${error.status}`,
       message: error.statusText || "Erro na resposta da rota.",
     };
+  }
+
+  if (error instanceof PartNotLoadedError) {
+    return error.code === "new_version"
+      ? {
+          title: "Saiu uma versão nova da Poltrona",
+          message:
+            "Recarregue a página para continuar. O cofre vai pedir a frase de novo, e o que já foi salvo continua lá.",
+        }
+      : {
+          title: "Sem conexão",
+          message: "Esta parte da Poltrona ainda não tinha sido carregada. Confira a internet e recarregue a página.",
+        };
   }
 
   if (error instanceof Error) {
@@ -33,6 +47,7 @@ function getErrorDetails(error: unknown) {
 export function RouteErrorBoundary() {
   const error = useRouteError();
   const { title, message } = getErrorDetails(error);
+  const needsReload = error instanceof PartNotLoadedError;
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 bg-background">
@@ -52,7 +67,7 @@ export function RouteErrorBoundary() {
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-2">
           <Button
-            variant="outline"
+            variant={needsReload ? "default" : "outline"}
             size="sm"
             className="w-full sm:w-auto"
             onClick={() => window.location.reload()}
@@ -61,8 +76,10 @@ export function RouteErrorBoundary() {
             Recarregar página
           </Button>
           <Button
+            variant={needsReload ? "outline" : "default"}
             size="sm"
             className="w-full sm:w-auto"
+            nativeButton={false}
             render={<Link to="/" />}
           >
             <Home className="size-3.5 mr-2" />

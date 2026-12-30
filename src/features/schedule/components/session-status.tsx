@@ -8,6 +8,7 @@ const STATUS_COLORS: Record<SessionStatus, string> = {
   DONE: "text-success",
   MISSED: "text-danger",
   CANCELED: "text-muted-foreground",
+  DELETED: "text-muted-foreground",
 };
 
 export function SessionStatusText({ status }: { status: SessionStatus }) {

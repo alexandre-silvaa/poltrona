@@ -3,15 +3,23 @@ import type { LocalNoteCopy, OpenedNoteCopy } from "../types/session-note.types"
 
 type NoteStorage = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
 
-const PREFIX = "poltrona-nota:";
-/** Entra na cifra: uma cópia daqui não passa por conteúdo do banco, nem o contrário. */
-const TABLE = "session_note_copy";
+type CopyKind = {
+  prefix: string;
+  /** Entra na cifra: uma cópia daqui não passa por conteúdo do banco, nem o contrário. */
+  table: string;
+};
+
+const SESSION_NOTE: CopyKind = { prefix: "poltrona-nota:", table: "session_note_copy" };
 
 /**
  * Textos que o servidor ainda não confirmou, cifrados no armazenamento do
  * navegador. Sobrevivem à tranca, à queda da internet e à aba fechada.
  */
-export function createLocalNoteCopies(vault: VaultSession, getStorage: () => NoteStorage) {
+export function createLocalNoteCopies(
+  vault: VaultSession,
+  getStorage: () => NoteStorage,
+  { prefix, table }: CopyKind = SESSION_NOTE,
+) {
   /** O navegador pode bloquear o armazenamento, ou ele pode estar cheio. */
   function safely<T>(work: (storage: NoteStorage) => T, fallback: T): T {
     try {
@@ -20,13 +28,13 @@ export function createLocalNoteCopies(vault: VaultSession, getStorage: () => Not
       return fallback;
     }
   }
-  const keyOf = (appointmentId: string) => `${PREFIX}${vault.ownerId()}:${appointmentId}`;
+  const keyOf = (appointmentId: string) => `${prefix}${vault.ownerId()}:${appointmentId}`;
   const keysOf = (storage: NoteStorage) =>
     Array.from({ length: storage.length }, (_, index) => storage.key(index) ?? "");
 
   return {
     seal: (appointmentId: string, copy: LocalNoteCopy): Promise<string> =>
-      vault.seal(TABLE, appointmentId, copy),
+      vault.seal(table, appointmentId, copy),
 
     /** Falso se não deu para guardar. */
     write: (appointmentId: string, sealed: string): boolean =>
@@ -43,7 +51,7 @@ export function createLocalNoteCopies(vault: VaultSession, getStorage: () => Not
       safely((storage) => {
         const key = keysOf(storage).find(
           (name) =>
-            name.startsWith(PREFIX) && name.endsWith(`:${appointmentId}`) && storage.getItem(name) === sealed,
+            name.startsWith(prefix) && name.endsWith(`:${appointmentId}`) && storage.getItem(name) === sealed,
         );
         if (key) storage.removeItem(key);
       }, undefined),
@@ -52,17 +60,17 @@ export function createLocalNoteCopies(vault: VaultSession, getStorage: () => Not
     async read(appointmentId: string): Promise<OpenedNoteCopy | null> {
       const sealed = safely((storage) => storage.getItem(keyOf(appointmentId)), null);
       if (sealed === null) return null;
-      const copy = await vault.tryUnseal<LocalNoteCopy>(TABLE, appointmentId, sealed);
+      const copy = await vault.tryUnseal<LocalNoteCopy>(table, appointmentId, sealed);
       return copy && { ...copy, sealed };
     },
 
     /** Sessões com texto não confirmado, só da conta aberta. */
     ids: (): string[] =>
       safely((storage) => {
-        const prefix = keyOf("");
+        const ownPrefix = keyOf("");
         return keysOf(storage)
-          .filter((key) => key.startsWith(prefix))
-          .map((key) => key.slice(prefix.length));
+          .filter((key) => key.startsWith(ownPrefix))
+          .map((key) => key.slice(ownPrefix.length));
       }, []),
   };
 }

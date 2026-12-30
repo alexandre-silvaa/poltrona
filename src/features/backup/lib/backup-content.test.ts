@@ -73,6 +73,14 @@ const note = (appointment_id: string) => ({
   created_at: "2026-07-14T15:00:00Z",
   content: written,
 });
+const anamnesis = (customer_id: string) => ({
+  customer_id,
+  version: 1,
+  finished_at: null,
+  saved_at: "2026-07-01T12:00:00Z",
+  created_at: "2026-07-01T12:00:00Z",
+  content: { doc: { type: "doc" } },
+});
 const noteVersion = (appointment_id: string, version: number) => ({
   appointment_id,
   version,
@@ -89,6 +97,7 @@ const content: BackupContent = {
   profile: { content: profile },
   notes: [note("x1")],
   noteVersions: [noteVersion("x1", 1)],
+  anamneses: [anamnesis("a")],
 };
 const empty: BackupContent = {
   customers: [],
@@ -99,6 +108,7 @@ const empty: BackupContent = {
   profile: null,
   notes: [],
   noteVersions: [],
+  anamneses: [],
 };
 
 describe("conferência da cópia", () => {
@@ -121,6 +131,8 @@ describe("conferência da cópia", () => {
     ["evolução repetida", { notes: [note("x1"), note("x1")] }],
     ["evolução sem sessão", { notes: [note("x1"), note("x")] }],
     ["versão repetida", { noteVersions: [noteVersion("x1", 1), noteVersion("x1", 1)] }],
+    ["anamnese repetida", { anamneses: [anamnesis("a"), anamnesis("a")] }],
+    ["anamnese sem paciente", { anamneses: [anamnesis("x9")] }],
     ["versão sem evolução", { noteVersions: [noteVersion("x2", 1)] }],
   ])("percebe %s", (_, change) => {
     expect(isConsistent({ ...content, ...change })).toBe(false);
@@ -162,5 +174,6 @@ describe("ids novos ao restaurar", () => {
     expect(next.profile).toEqual({ content: profile });
     expect(next.notes).toEqual([{ ...note("x1"), appointment_id: next.appointments[0]!.id }]);
     expect(next.noteVersions).toEqual([{ ...noteVersion("x1", 1), appointment_id: next.appointments[0]!.id }]);
+    expect(next.anamneses).toEqual([anamnesis(next.customers[0]!.id)]);
   });
 });

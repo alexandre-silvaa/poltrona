@@ -13,13 +13,15 @@ export function waitWhileLeaving(appointmentId: string, work: Promise<void>) {
   });
 }
 
+/** Reabrir na mesma hora leria a versão de antes da última gravação. */
+export const workLeftBehind = (id: string) => leaving.get(id);
+
 /** O ponto de partida do editor: a sessão, o que está salvo e o que ficou neste aparelho. */
 export function useOpenedNote(appointmentId: string) {
   return useAppQuery({
     queryKey: noteKeys.opened(appointmentId),
     queryFn: async () => {
-      // Reabrir na mesma hora leria a versão de antes da última gravação.
-      await leaving.get(appointmentId);
+      await workLeftBehind(appointmentId);
       const [session, saved, copy] = await Promise.all([
         sessionNoteRepository.getSession(appointmentId),
         sessionNoteRepository.get(appointmentId),
@@ -33,5 +35,3 @@ export function useOpenedNote(appointmentId: string) {
     refetchOnReconnect: false,
   });
 }
-
-export type OpenedNote = NonNullable<ReturnType<typeof useOpenedNote>["data"]>;

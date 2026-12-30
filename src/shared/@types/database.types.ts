@@ -136,6 +136,44 @@ export type Database = {
           },
         ];
       };
+      customer_anamneses: {
+        Row: {
+          customer_id: string;
+          created_at: string;
+          finished_at: string | null;
+          owner_id: string;
+          saved_at: string;
+          sealed: string;
+          version: number;
+        };
+        Insert: {
+          customer_id: string;
+          created_at?: string;
+          finished_at?: string | null;
+          owner_id?: string;
+          saved_at?: string;
+          sealed: string;
+          version?: number;
+        };
+        Update: {
+          customer_id?: string;
+          created_at?: string;
+          finished_at?: string | null;
+          owner_id?: string;
+          saved_at?: string;
+          sealed?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customer_anamneses_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: true;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       customers: {
         Row: {
           created_at: string;
@@ -461,6 +499,7 @@ export type Database = {
           p_profile_sealed?: string | null;
           p_notes?: Json;
           p_note_versions?: Json;
+          p_anamneses?: Json;
         };
         Returns: number;
       };

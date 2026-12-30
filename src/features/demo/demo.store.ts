@@ -8,7 +8,7 @@ import type { Appointment, WeeklySlot } from "@/features/schedule/types/schedule
 import type { StoredNote } from "@/features/session-notes/types/session-note.types";
 import type { Tables } from "@/shared/@types/database.types";
 import { AmountMode, BillingPlanType, PaymentMethod, PaymentStatus } from "@/shared/types/domain.enums";
-import { createDemoNotes, type DemoNoteVersion } from "./demo.notes";
+import { createDemoAnamnesis, createDemoNotes, type DemoNoteVersion } from "./demo.notes";
 import { createDemoSchedule } from "./demo.schedule";
 
 type Plan = Tables<"billing_plans">;
@@ -23,6 +23,7 @@ export type DemoStore = {
   profile: ProfessionalProfile;
   notes: StoredNote[];
   noteVersions: DemoNoteVersion[];
+  anamneses: StoredNote[];
 };
 
 /** Quem atende na demonstração. Não existe no banco. */
@@ -96,6 +97,7 @@ export function createDemoStore(today: string): DemoStore {
     profile: { ...PROFILE },
     notes: [],
     noteVersions: [],
+    anamneses: [],
   };
 
   const addPayment = (
@@ -198,6 +200,8 @@ export function createDemoStore(today: string): DemoStore {
   single("Alice Melo", -2, null);
 
   const customerIds = new Map(store.customers.map(({ id, name }) => [name, id]));
+  const [marina] = store.customers;
+  store.anamneses.push(createDemoAnamnesis(marina!.id, marina!.created_at));
   const schedule = createDemoSchedule(today, customerIds, uuid);
   return { ...store, ...schedule, ...createDemoNotes(schedule.appointments) };
 }

@@ -44,6 +44,18 @@ export function useSaveSession() {
   });
 }
 
+export function useRemoveSession() {
+  const invalidate = useInvalidateSchedule();
+
+  return useAppMutation({
+    mutationFn: (session: Session) => scheduleRepository.removeSession(session),
+    onSuccess: () => {
+      toast.success("Sessão excluída.");
+      return invalidate();
+    },
+  });
+}
+
 export function useChangeSlot() {
   const invalidate = useInvalidateSchedule();
 

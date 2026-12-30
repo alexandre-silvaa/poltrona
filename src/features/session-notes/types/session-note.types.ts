@@ -24,6 +24,7 @@ export type SavedNote = {
 };
 
 export type StoredNote = SavedNote & {
+  /** Na anamnese, que usa o mesmo editor, é o id do paciente. */
   appointmentId: string;
   /** Nulo se não abre com a chave do cofre. */
   content: NoteContent | null;

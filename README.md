@@ -22,14 +22,14 @@ Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vist
 
 ## O que faz
 
-- **Agenda:** a semana em colunas no computador e um dia por vez no celular. Horário fixo semanal, sessão avulsa, remarcação de uma ou de todas as próximas, falta e desmarcação.
-- **Pacientes:** cadastro com plano de cobrança (pacote mensal ou sessão avulsa), responsável quando é menor de idade, busca, filtros e inativação sem perder o histórico.
+- **Agenda:** a semana em colunas no computador e um dia por vez no celular. Horário fixo semanal, sessão avulsa, remarcação de uma ou de todas as próximas, falta e desmarcação. Sessão sem evolução pode ser excluída.
+- **Pacientes:** cadastro com plano de cobrança (pacote mensal ou sessão avulsa), anamnese em texto formatado, responsável quando é menor de idade, busca, filtros e inativação sem perder o histórico.
 - **Evolução das sessões:** texto formatado, salvo sozinho enquanto a pessoa escreve. A concluída pode ser corrigida, e cada correção guarda o texto anterior.
 - **Cobranças:** gera as do mês a partir dos planos, registra pagamento, cancela e reabre.
 - **Recibos:** em PDF e em Word, a partir de uma cobrança paga, com valor por extenso, datas das sessões, numeração e logotipo. Paciente menor de idade sai no nome do responsável.
 - **Hoje:** as sessões do dia, as evoluções que faltam escrever, o recebido no mês, o que está a receber, em atraso e os próximos vencimentos, com o registro ali mesmo.
 - **Perfil:** nome, documento, atuação, registro, cidade e logotipo de quem atende, com prévia da assinatura.
-- **Cofre:** os dados pessoais e as observações dos pacientes, as evoluções e o perfil de quem atende são cifrados no navegador, com uma frase que só a pessoa conhece. Veja [Como o cofre funciona](#como-o-cofre-funciona).
+- **Cofre:** os dados pessoais e as observações dos pacientes, a anamnese, as evoluções e o perfil de quem atende são cifrados no navegador, com uma frase que só a pessoa conhece. Veja [Como o cofre funciona](#como-o-cofre-funciona).
 - **Cópia de segurança:** um arquivo cifrado com tudo o que está na conta, que pode ser restaurado em outra conta.
 - **Demonstração:** o sistema inteiro com dados inventados, sem login.
 - **Conta:** login com senha forte, senha recuperada com código por e-mail, tema claro e escuro.
@@ -45,7 +45,9 @@ Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vist
 | A assinatura não mostra registro inativo | Com o CRP inativo, saem o número **e** o título de psicologia, porque exercer a profissão exige inscrição ativa. Quem atende como psicanalista assina como psicanalista. |
 | Paciente e plano são salvos na mesma transação | Não sobra paciente sem plano se algo falhar no meio. |
 | Nada financeiro é apagado | Cobrança é cancelada e paciente é inativado, para preservar o histórico. |
-| Evolução não se apaga, nem por cima | O banco guarda a versão anterior a cada correção e não aceita exclusão. Nem um erro no site consegue apagar o que foi concluído. |
+| Evolução não se apaga, nem por cima | O banco guarda a versão anterior a cada correção e não aceita exclusão. Nem um erro no site consegue apagar o que foi concluído. A sessão que tem evolução, mesmo em rascunho, também não pode ser excluída. |
+| Excluir um dia do horário fixo deixa uma marca | A sessão avulsa sai do banco. A do horário fixo é calculada, então a linha fica marcada como excluída: sem ela, a sessão apareceria de novo. |
+| O site não recarrega sozinho quando sai versão nova | Recarregar tranca o cofre e descarta formulário aberto. A tela avisa, e a pessoa escolhe a hora. |
 | O que está sendo escrito vai para dois lugares | Uma cópia cifrada fica neste aparelho em menos de um segundo, e o servidor recebe a cada cinco. A cópia só sai quando o servidor confirma: queda de internet, aba fechada ou cofre trancado no meio da frase não perdem o texto. |
 | Dois aparelhos na mesma evolução não se atropelam | O banco só aceita quem partiu da versão atual. O outro é avisado e junta os dois textos. |
 | O corretor do navegador fica desligado | O corretor avançado do Chrome e o do Edge [mandam o texto digitado para fora](https://www.schneier.com/blog/archives/2022/09/leaking-passwords-through-the-spellchecker.html), o que furaria o cofre. |
@@ -65,13 +67,15 @@ Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vist
 
 **O que o cofre não resolve**, e é justo saber antes de confiar:
 
-- **Nem tudo é cifrado.** Valores, datas e situação das cobranças, dia, hora e situação das sessões, plano e quantidade de pacientes ficam legíveis para quem administra o banco. Das evoluções, dá para saber quais sessões têm, se foi concluída, quando foi salva e o tamanho aproximado. Os nomes e os textos, não.
+- **Nem tudo é cifrado.** Valores, datas e situação das cobranças, dia, hora e situação das sessões, plano e quantidade de pacientes ficam legíveis para quem administra o banco. Das evoluções, dá para saber quais sessões têm, se foi concluída, quando foi salva e o tamanho aproximado. O mesmo vale para a anamnese de cada paciente. Os nomes e os textos, não.
 - **O código vem do servidor.** Quem conseguir trocar o site publicado consegue trocar também a cifra. A política de conteúdo reduz o risco, mas não o elimina.
 - **Aparelho invadido é cofre aberto.** Um programa malicioso no computador lê a tela e o teclado.
 - **A frase antiga continua abrindo.** As cópias antigas da chave não são apagadas, para que alguém com o login não consiga destruir o acesso do dono. Se a frase vazar, a senha da conta também precisa ser trocada.
-- **O login ainda permite estragar.** Quem descobrir a senha da conta não lê os pacientes, mas pode gravar por cima deles, e não há histórico para desfazer. A exceção é a evolução concluída, que guarda as versões anteriores.
+- **O login ainda permite estragar.** Quem descobrir a senha da conta não lê os pacientes, mas pode gravar por cima deles e excluir sessões sem evolução, e não há histórico para desfazer. A exceção é a evolução concluída, que guarda as versões anteriores.
 - **O recibo baixado não é cifrado.** O arquivo traz nome e CPF e fica na pasta de downloads do aparelho.
-- **Trancar descarta o formulário que não foi salvo.** Vale para a tranca por falta de uso também. A evolução é a exceção: o texto volta quando o cofre abre.
+- **Trancar descarta o formulário que não foi salvo.** Vale para a tranca por falta de uso também. A evolução e a anamnese são a exceção: o texto volta quando o cofre abre.
+- **A anamnese guarda só o texto atual.** Diferente da evolução, salvar uma mudança substitui o anterior.
+- **Evolução escrita sem internet depende da sessão.** Se outro aparelho excluir a sessão avulsa antes de o texto chegar ao servidor, ele fica só no aparelho em que foi escrito.
 - **O servidor pode esconder ou voltar no tempo.** Ele não lê nem falsifica um conteúdo, mas pode devolver uma versão anterior dele.
 - **Aparelho autorizado com o e-mail aberto abre o cofre.** Quem pegar os dois, com a conta conectada, consegue criar outra frase. Por isso a autorização pode ser recusada em computador de uso comum e desfeita na página Cofre.
 - **Sem a frase, sem aparelho autorizado e sem o código, não há recuperação.** Nem para quem administra, nem com a cópia de segurança.
@@ -98,7 +102,7 @@ Ao abrir o cofre com a frase, a pessoa pode autorizar o aparelho. Nele, quem esq
 
 ### Cópia de segurança
 
-Em **Cofre → Baixar cópia**, a pessoa recebe um arquivo com pacientes, planos, cobranças, observações, agenda, evoluções com as versões anteriores e perfil. O arquivo inteiro é cifrado, inclusive valores e datas, e leva as cópias embrulhadas da chave: abre sem depender do servidor, com a frase ou o código de recuperação **do dia em que foi baixado**.
+Em **Cofre → Baixar cópia**, a pessoa recebe um arquivo com pacientes, planos, cobranças, observações, anamneses, agenda, evoluções com as versões anteriores e perfil. O arquivo inteiro é cifrado, inclusive valores e datas, e leva as cópias embrulhadas da chave: abre sem depender do servidor, com a frase ou o código de recuperação **do dia em que foi baixado**.
 
 - Antes de entregar o arquivo, o navegador o abre de novo e compara com os dados da conta.
 - **Abrir uma cópia** mostra a data e os totais sem mudar nada. Serve para conferir se o arquivo está bom.

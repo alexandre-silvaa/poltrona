@@ -7,16 +7,15 @@ import { VaultError } from "@/shared/vault/vault-error";
 import { createNoteAutosave } from "../lib/note-autosave";
 import { isEmptyDocument, joinDocuments, type NoteStart } from "../lib/note-document";
 import { NOTE_EXTENSIONS } from "../lib/note-extensions";
-import { localNoteCopies } from "../repository/local-note-copies";
-import { sessionNoteRepository } from "../repository/session-note.repository";
+import type { NoteTarget } from "../lib/note-target";
+import { adaptPastedHtml } from "../lib/pasted-html";
 import type { NoteContent, NoteNode, StoredNote } from "../types/session-note.types";
-import { noteKeys } from "./note.keys";
 import { waitWhileLeaving } from "./use-opened-note";
 
 export type ReadableNote = StoredNote & { content: NoteContent };
 
 interface UseNoteEditorOptions {
-  appointmentId: string;
+  target: NoteTarget;
   saved: ReadableNote | null;
   start: NoteStart;
   /** Depois de concluir ou de salvar a correção. */
@@ -25,20 +24,23 @@ interface UseNoteEditorOptions {
 
 const docOf = (editor: Editor) => editor.getJSON() as NoteNode;
 
-export function useNoteEditor({ appointmentId, start, onSubmitted, ...options }: UseNoteEditorOptions) {
+export function useNoteEditor({ target: initialTarget, start, onSubmitted, ...options }: UseNoteEditorOptions) {
   const queryClient = useQueryClient();
+  // Quem usa remonta o editor para trocar de texto.
+  const [target] = useState(initialTarget);
+  const { texts } = target;
   const [saved, setSaved] = useState(options.saved);
   const isFinished = !!saved?.finishedAt;
 
   const [autosave] = useState(() =>
     createNoteAutosave({
       ...start,
-      appointmentId,
+      appointmentId: target.id,
       writer: crypto.randomUUID(),
       sendsAlone: !isFinished,
       savedAt: saved?.savedAt ?? null,
-      save: sessionNoteRepository.save,
-      copies: localNoteCopies,
+      save: target.save,
+      copies: target.copies,
     }),
   );
   const state = useSyncExternalStore(autosave.subscribe, autosave.getState);
@@ -51,11 +53,12 @@ export function useNoteEditor({ appointmentId, start, onSubmitted, ...options }:
     content: start.content.doc,
     autofocus: "end",
     editorProps: {
+      transformPastedHTML: adaptPastedHtml,
       attributes: {
         class: "note-text min-h-[45svh] px-5 py-5 outline-none sm:px-6",
         role: "textbox",
         "aria-multiline": "true",
-        "aria-label": "Texto da evolução",
+        "aria-label": texts.fieldLabel,
       },
     },
     onUpdate: ({ editor: current }) => autosave.change(withDoc(docOf(current))),
@@ -78,22 +81,22 @@ export function useNoteEditor({ appointmentId, start, onSubmitted, ...options }:
       window.removeEventListener("beforeunload", onUnload);
       document.removeEventListener("visibilitychange", onHide);
       const left = autosave.leave();
-      waitWhileLeaving(appointmentId, left);
-      void left.then(() => queryClient.invalidateQueries({ queryKey: noteKeys.lists }));
+      waitWhileLeaving(target.id, left);
+      void left.then(() => queryClient.invalidateQueries({ queryKey: target.listsKey }));
     };
-  }, [appointmentId, autosave, queryClient]);
+  }, [target, autosave, queryClient]);
 
   const submit = useAppMutation({
     mutationFn: () => autosave.submit({ finish: !isFinished }),
     onSuccess: () => {
-      toast.success(isFinished ? "Correção salva." : "Evolução concluída.");
+      toast.success(isFinished ? texts.corrected : texts.finished);
       onSubmitted();
     },
   });
 
   const join = useAppMutation({
     mutationFn: async () => {
-      const current = await sessionNoteRepository.get(appointmentId);
+      const current = await target.get(target.id);
       if (!current?.content) throw new VaultError("vault_unreadable");
       return { ...current, content: current.content };
     },
@@ -109,7 +112,7 @@ export function useNoteEditor({ appointmentId, start, onSubmitted, ...options }:
     if (!saved) return;
     editor.commands.setContent(saved.content.doc, { emitUpdate: false });
     autosave.discard(saved);
-    toast.success("Correção descartada.");
+    toast.success(texts.discarded);
   };
 
   return {

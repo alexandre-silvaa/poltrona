@@ -2,15 +2,8 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { format, parseISO } from "date-fns";
 import { CreditCard, RotateCw } from "lucide-react";
+import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/components/ui/dialog";
 import { ReceiptDialog } from "@/features/receipts/components/receipt-dialog";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
@@ -64,6 +57,7 @@ export function PaymentsList({
   const [editing, setEditing] = useState<Payment | null>(null);
   const [paying, setPaying] = useState<Payment | null>(null);
   const [canceling, setCanceling] = useState<Payment | null>(null);
+  const [reopening, setReopening] = useState<Payment | null>(null);
   const [receiving, setReceiving] = useState<Payment | null>(null);
   const cancelPayment = useCancelPayment();
   const reopenPayment = useReopenPayment();
@@ -79,7 +73,7 @@ export function PaymentsList({
       case "receipt":
         return setReceiving(payment);
       case "reopen":
-        return reopenPayment.mutate(payment.id);
+        return setReopening(payment);
     }
   };
 
@@ -239,35 +233,38 @@ export function PaymentsList({
         onOpenChange={(open) => !open && setEditing(null)}
       />
 
-      <Dialog open={!!canceling} onOpenChange={(open) => !open && setCanceling(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Cancelar cobrança?</DialogTitle>
-            <DialogDescription>
-              {canceling &&
-                `${canceling.customer?.name ?? "Paciente"} · ${formatCurrency(canceling.amount)} · vence ${formatDate(canceling.due_date)}. A cobrança continua no histórico e pode ser reaberta.`}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCanceling(null)}>
-              Voltar
-            </Button>
-            <Button
-              variant="destructive"
-              loading={cancelPayment.isPending}
-              onClick={() =>
-                canceling &&
-                cancelPayment.mutate(canceling.id, { onSuccess: () => setCanceling(null) })
-              }
-            >
-              Cancelar cobrança
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={!!canceling}
+        title="Cancelar cobrança?"
+        confirmLabel="Cancelar cobrança"
+        isPending={cancelPayment.isPending}
+        onConfirm={() =>
+          canceling && cancelPayment.mutate(canceling.id, { onSuccess: () => setCanceling(null) })
+        }
+        onClose={() => setCanceling(null)}
+      >
+        {canceling && `${describe(canceling)} A cobrança continua no histórico e pode ser reaberta.`}
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={!!reopening}
+        title="Reabrir cobrança?"
+        confirmLabel="Reabrir"
+        isPending={reopenPayment.isPending}
+        onConfirm={() =>
+          reopening && reopenPayment.mutate(reopening.id, { onSuccess: () => setReopening(null) })
+        }
+        onClose={() => setReopening(null)}
+      >
+        {reopening &&
+          `${describe(reopening)} Ela volta a ficar pendente${reopening.paid_at ? ", e a data do pagamento é apagada" : ""}.`}
+      </ConfirmDialog>
     </>
   );
 }
+
+const describe = ({ customer, amount, due_date }: Payment) =>
+  `${customer?.name ?? "Paciente"}, ${formatCurrency(amount)}, vencimento em ${formatDate(due_date)}.`;
 
 function CustomerLink({ payment, className }: { payment: Payment; className?: string }) {
   if (!payment.customer) {

@@ -37,6 +37,8 @@ export const SessionStatus = {
   DONE: "DONE",
   MISSED: "MISSED",
   CANCELED: "CANCELED",
+  /** Dia em que um horário fixo não acontece. A agenda não a mostra. */
+  DELETED: "DELETED",
 } as const;
 
 export type SessionStatus = (typeof SessionStatus)[keyof typeof SessionStatus];

@@ -80,6 +80,7 @@ const written = (text: string) => ({
   doc: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] },
 });
 const note = { appointment_id: "a1", version: 2, finished_at: AT, saved_at: AT, created_at: AT };
+const anamnesis = { customer_id: "c1", version: 3, finished_at: AT, saved_at: AT, created_at: AT };
 const noteVersion = { appointment_id: "a1", version: 1, saved_at: AT };
 
 /** Servidor que devolve no máximo mil linhas por vez, como o de verdade. */
@@ -106,6 +107,9 @@ describe("ler tudo para a cópia", () => {
         appointments: [appointment],
         professional_profiles: [{ sealed: await vault.seal("professional_profiles", OWNER, profile) }],
         session_notes: [{ ...note, sealed: await vault.seal("session_notes", "a1", written("Corrigida.")) }],
+        customer_anamneses: [
+          { ...anamnesis, sealed: await vault.seal("customer_anamneses", "c1", written("Queixa inicial.")) },
+        ],
         // O banco copia a linha antiga como estava: a cifra continua amarrada à evolução.
         session_note_versions: [
           { ...noteVersion, sealed: await vault.seal("session_notes", "a1", written("Primeira.")) },
@@ -125,6 +129,7 @@ describe("ler tudo para a cópia", () => {
       profile: { content: profile },
       notes: [{ ...note, content: written("Corrigida.") }],
       noteVersions: [{ ...noteVersion, content: written("Primeira.") }],
+      anamneses: [{ ...anamnesis, content: written("Queixa inicial.") }],
     });
   });
 
@@ -197,6 +202,7 @@ describe("restaurar", () => {
     profile: { content: profile },
     notes: [{ ...note, content: written("Corrigida.") }],
     noteVersions: [{ ...noteVersion, content: null }],
+    anamneses: [{ ...anamnesis, content: written("Queixa inicial.") }],
   };
   type Sent = Record<
     | "p_customers"
@@ -205,7 +211,8 @@ describe("restaurar", () => {
     | "p_slots"
     | "p_appointments"
     | "p_notes"
-    | "p_note_versions",
+    | "p_note_versions"
+    | "p_anamneses",
     Record<string, string>[]
   > & { p_profile_sealed: string | null };
 
@@ -216,7 +223,7 @@ describe("restaurar", () => {
     expect(await createBackupRepository(client, vault).restore(content)).toBe(2);
 
     expect(requests.map(({ path }) => path)).toEqual(["/rpc/restore_backup"]);
-    expect(sent()).not.toMatch(/marina|lopes|manhã|adiantado|clara|corrigida|"content"|"(c1|c2|p1|m1|m2|s1|a1)"/i);
+    expect(sent()).not.toMatch(/marina|lopes|manhã|adiantado|clara|corrigida|queixa|"content"|"(c1|c2|p1|m1|m2|s1|a1)"/i);
     const { p_customers, p_plans, p_payments, p_slots, p_appointments, p_profile_sealed } = requests[0]!
       .body as Sent;
     expect(await vault.unseal("professional_profiles", OWNER, p_profile_sealed!)).toEqual(profile);
@@ -239,9 +246,13 @@ describe("restaurar", () => {
     ]);
 
     const sessionId = p_appointments[0]!.id!;
-    const { p_notes, p_note_versions } = requests[0]!.body as Sent;
+    const { p_notes, p_note_versions, p_anamneses } = requests[0]!.body as Sent;
     expect(p_notes).toEqual([{ ...note, appointment_id: sessionId, sealed: p_notes[0]!.sealed }]);
     expect(await vault.unseal("session_notes", sessionId, p_notes[0]!.sealed!)).toEqual(written("Corrigida."));
+    expect(p_anamneses).toEqual([{ ...anamnesis, customer_id: first!.id, sealed: p_anamneses[0]!.sealed }]);
+    expect(await vault.unseal("customer_anamneses", first!.id!, p_anamneses[0]!.sealed!)).toEqual(
+      written("Queixa inicial."),
+    );
     expect(p_note_versions).toEqual([
       { ...noteVersion, appointment_id: sessionId, sealed: p_note_versions[0]!.sealed },
     ]);

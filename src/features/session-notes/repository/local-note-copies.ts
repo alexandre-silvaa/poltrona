@@ -3,7 +3,7 @@ import { vault } from "@/shared/vault/vault-session";
 import { createLocalNoteCopies, type LocalNoteCopies } from "./create-local-note-copies";
 
 /** A demonstração não usa o armazenamento do navegador, e lá toda gravação dá certo. */
-const NO_COPIES: LocalNoteCopies = {
+export const NO_COPIES: LocalNoteCopies = {
   seal: async () => "",
   write: () => true,
   drop: () => undefined,

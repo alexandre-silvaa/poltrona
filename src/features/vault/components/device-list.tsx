@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { formatFullDay } from "@/shared/utils/date";
@@ -6,14 +8,28 @@ import { useRemoveDevice, useVaultDevices } from "../hooks/use-vault-devices";
 export function DeviceList() {
   const { data: devices, isLoading, isError } = useVaultDevices();
   const remove = useRemoveDevice();
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   if (isLoading) return <p className="w-full text-muted-foreground">Carregando aparelhos…</p>;
   if (isError || !devices) {
     return <p className="w-full text-muted-foreground">Não foi possível carregar os aparelhos.</p>;
   }
 
+  const removing = devices.find(({ id }) => id === removingId);
+
   return (
     <div className="w-full space-y-3">
+      <ConfirmDialog
+        open={!!removing}
+        title={`Remover ${removing?.isCurrent ? "este aparelho" : (removing?.name ?? "")}?`}
+        confirmLabel="Remover"
+        isPending={remove.isPending}
+        onConfirm={() => removing && remove.mutate(removing, { onSuccess: () => setRemovingId(null) })}
+        onClose={() => setRemovingId(null)}
+      >
+        Nele não vai mais dar para recuperar a frase com o código por e-mail. Para autorizar de novo, é
+        preciso abrir o cofre com a frase.
+      </ConfirmDialog>
       {devices.length > 0 && (
         <ul className="divide-y divide-border rounded-md border border-border">
           {devices.map((device) => (
@@ -31,8 +47,7 @@ export function DeviceList() {
                 variant="outline"
                 aria-label={`Remover ${device.name}${device.isCurrent ? ", este aparelho" : ""}`}
                 disabled={remove.isPending}
-                loading={remove.isPending && remove.variables.id === device.id}
-                onClick={() => remove.mutate(device)}
+                onClick={() => setRemovingId(device.id)}
               >
                 Remover
               </Button>
