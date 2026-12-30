@@ -6,13 +6,13 @@ Leia este arquivo antes de analisar ou alterar código.
 
 ## Visão geral do projeto
 
-Poltrona é uma aplicação React para quem atende por conta própria controlar agenda, pacientes e pagamentos. Chamava-se Psi Payments.
+Poltrona é uma aplicação React para quem atende por conta própria controlar agenda, pacientes, evolução das sessões e pagamentos. Chamava-se Psi Payments.
 
-Estado atual: login e cadastro, pacientes, cobranças, agenda, tela Hoje, perfil profissional, cofre cifrado, cópia de segurança e demonstração sem login implementados. Evolução das sessões e recibos são planejados: o desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer na interface mais do que o cofre faz (ver "O que o cofre não resolve" no README).
+Estado atual: login e cadastro, pacientes, cobranças, agenda, evolução das sessões, tela Hoje, perfil profissional, cofre cifrado, cópia de segurança e demonstração sem login implementados. Recibos são planejados: o desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer na interface mais do que o cofre faz (ver "O que o cofre não resolve" no README).
 
-Na interface: "paciente", "cobrança", "registrar pagamento", "sessão", "horário fixo". Um nome só para cada ação, do botão ao aviso.
+Na interface: "paciente", "cobrança", "registrar pagamento", "sessão", "horário fixo", "evolução". Um nome só para cada ação, do botão ao aviso.
 
-Stack: React, TypeScript, Vite, npm, Tailwind CSS v4, shadcn/ui, Base UI, Vega, Lucide, React Router, TanStack Query, Supabase, React Hook Form, Yup, `@hookform/resolvers`, date-fns e Sonner. Não usar Zod.
+Stack: React, TypeScript, Vite, npm, Tailwind CSS v4, shadcn/ui, Base UI, Vega, Lucide, React Router, TanStack Query, Supabase, React Hook Form, Yup, `@hookform/resolvers`, Tiptap, date-fns e Sonner. Não usar Zod.
 
 ## Regras gerais
 
@@ -95,6 +95,17 @@ Page / Component → Hook → Use Case → Repository → Supabase
 - Datas e horas são texto local (`AAAA-MM-DD`, `HH:MM`), sem fuso. Toda sessão dura 1 hora e começa em :00 ou :30.
 - Mudou a agenda ou o nome de um paciente? Invalidar `scheduleKeys.all`.
 
+## Evolução das sessões
+
+- Uma por sessão: `session_notes` usa o id da linha de `appointments`. Sem linha não há evolução, então escrever a de uma sessão "Marcada" a passa para "Aconteceu" (`useOpenNote`).
+- O texto é o JSON do editor, cifrado. Nunca guardar nem desenhar HTML: `note-text.tsx` só desenha os elementos que conhece.
+- `note-extensions.ts` (o que o editor aceita) e `note-text.tsx` (a leitura) mudam juntos. Texto com elemento desconhecido não abre para edição, porque o editor o apagaria.
+- Só a tela de escrever importa o editor, e ela é carregada à parte. Importar `note-extensions.ts` em outro lugar põe o editor no arquivo principal.
+- O banco sobe a versão a cada gravação, guarda a anterior de uma concluída e não aceita exclusão. A gravação diz de que versão partiu. Se outra passou na frente, a pessoa junta os textos; nunca sobrescrever.
+- `note-autosave.ts` é o único lugar que decide quando gravar, e não depende do React. Rascunho vai sozinho; correção de concluída só quando a pessoa manda, porque cada uma vira uma versão guardada para sempre.
+- O que o servidor não confirmou fica cifrado no `localStorage` (`poltrona-nota:`). É o único conteúdo do cofre que pode ir para o armazenamento do navegador, e sai com a confirmação.
+- `spellcheck="false"` fica no `<html>`: o corretor avançado dos navegadores manda o texto para fora. Não religar em campo nenhum.
+
 ## Perfil e responsável
 
 - O perfil fica em `professional_profiles`, uma linha por conta. A tabela `profiles` é outra: guarda só o nome do cadastro, em texto aberto. Não misturar.
@@ -130,6 +141,7 @@ src/
 │   ├── demo/
 │   ├── profile/
 │   ├── schedule/
+│   ├── session-notes/
 │   └── vault/
 ├── shared/
 │   ├── components/
@@ -249,7 +261,7 @@ Não criar pastas vazias antecipadamente. Novas primitivas de UI vão para `src/
 - CSS global: `src/shared/styles/index.css`.
 - Tailwind CSS v4 e tokens CSS.
 - Dark mode via `.dark`.
-- Fontes: Instrument Sans na interface; Literata (`font-serif`) só em textos longos, como observações.
+- Fontes: Instrument Sans na interface; Literata (`font-serif`) só em textos longos, como observações e evoluções.
 - `bg-highlight` para avisos; `--now` (âmbar) só para o símbolo e para o que está acontecendo agora.
 - Mudou cor? `tests/styles/contrast.test.ts` exige 4,5:1 em texto e 3:1 na borda dos campos.
 - No celular, botões e campos têm pelo menos 44 px de altura. Tabelas viram lista abaixo de `lg`, porque o menu lateral já ocupa espaço no tablet.

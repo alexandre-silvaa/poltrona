@@ -2,6 +2,34 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. A numeração segue o [versionamento semântico](https://semver.org/lang/pt-BR/). A `1.0.0` sai quando o Poltrona estiver pronto para dados reais de pacientes, com o cofre cifrado e a cópia de segurança.
 
+## 0.8.0 (30/12/2026)
+
+### Novo
+
+- **Evolução das sessões:** editor com título, negrito, itálico, listas e citação, aberto pela sessão ou pela aba "Evoluções" do paciente.
+- O rascunho é salvo sozinho. Sem internet, com a aba fechada ou com o cofre trancado no meio da frase, o texto continua guardado e cifrado neste aparelho.
+- Evolução concluída pode ser corrigida, e cada correção guarda o texto anterior.
+- Quando a mesma evolução muda em dois lugares, a tela avisa e junta os dois textos.
+- A tela Hoje lista as evoluções que faltam escrever, dos últimos 14 dias, e as que ainda não chegaram ao servidor.
+
+### Mudou
+
+- A cópia de segurança leva as evoluções e as versões anteriores. As cópias antigas continuam abrindo; as novas não abrem na 0.7.0.
+- Falha de conexão tem mensagem em português.
+
+### Removido
+
+- O assistente de IA, que nunca foi ao ar. Ele leria os dados no servidor, o que o cofre impede.
+
+### Privacidade
+
+- O texto da evolução é cifrado no navegador. O servidor sabe quais sessões têm evolução, se foi concluída, quando foi salva e o tamanho aproximado.
+- O corretor ortográfico do navegador fica desligado em todas as telas, porque alguns mandam o texto digitado para fora.
+
+### Atenção ao atualizar
+
+- Exige a migration `20261230180000_session_notes.sql`, aplicada **antes** de publicar o site e depois da `20261230140000_professional_profile.sql`. O site da 0.7.0 continua funcionando com ela.
+
 ## 0.7.0 (29/12/2026)
 
 ### Novo

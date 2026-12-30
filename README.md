@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/alexandre-silvaa/poltrona/actions/workflows/ci.yml/badge.svg)](https://github.com/alexandre-silvaa/poltrona/actions/workflows/ci.yml)
 
-Agenda, pacientes e pagamentos para quem atende por conta própria: psicanalistas, psicólogos e terapeutas.
+Agenda, pacientes, evolução das sessões e pagamentos para quem atende por conta própria: psicanalistas, psicólogos e terapeutas.
 
 Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vista respostas simples: **quem vem hoje, quem já pagou, quem está devendo e quanto entrou no mês**. A Poltrona responde a todas na primeira tela.
 
@@ -10,18 +10,21 @@ Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vist
 
 ![Tela Hoje, com as sessões do dia, o que entrou no mês, o que está em atraso e os próximos vencimentos](docs/imagens/hoje.png)
 
-| Agenda da semana | No celular, tema escuro |
+| Agenda da semana | Evolução da sessão |
 | --- | --- |
-| ![Agenda com as sessões de segunda a sexta, cada uma no seu horário](docs/imagens/agenda.png) | <img src="docs/imagens/celular.png" alt="Tela Hoje no celular, no tema escuro" width="260"> |
+| ![Agenda com as sessões de segunda a sexta, cada uma no seu horário](docs/imagens/agenda.png) | ![Editor da evolução, com a barra de formatação e o texto de uma sessão](docs/imagens/evolucao.png) |
+
+<img src="docs/imagens/celular.png" alt="Tela Hoje no celular, no tema escuro" width="260">
 
 ## O que faz
 
 - **Agenda:** a semana em colunas no computador e um dia por vez no celular. Horário fixo semanal, sessão avulsa, remarcação de uma ou de todas as próximas, falta e desmarcação.
 - **Pacientes:** cadastro com plano de cobrança (pacote mensal ou sessão avulsa), responsável quando é menor de idade, busca, filtros e inativação sem perder o histórico.
+- **Evolução das sessões:** texto formatado, salvo sozinho enquanto a pessoa escreve. A concluída pode ser corrigida, e cada correção guarda o texto anterior.
 - **Cobranças:** gera as do mês a partir dos planos, registra pagamento, cancela e reabre.
-- **Hoje:** as sessões do dia, o recebido no mês, o que está a receber, em atraso e os próximos vencimentos, com o registro ali mesmo.
+- **Hoje:** as sessões do dia, as evoluções que faltam escrever, o recebido no mês, o que está a receber, em atraso e os próximos vencimentos, com o registro ali mesmo.
 - **Perfil:** nome, documento, atuação e registro de quem atende, com prévia da assinatura.
-- **Cofre:** os dados pessoais e as observações dos pacientes e o perfil de quem atende são cifrados no navegador, com uma frase que só a pessoa conhece. Veja [Como o cofre funciona](#como-o-cofre-funciona).
+- **Cofre:** os dados pessoais e as observações dos pacientes, as evoluções e o perfil de quem atende são cifrados no navegador, com uma frase que só a pessoa conhece. Veja [Como o cofre funciona](#como-o-cofre-funciona).
 - **Cópia de segurança:** um arquivo cifrado com tudo o que está na conta, que pode ser restaurado em outra conta.
 - **Demonstração:** o sistema inteiro com dados inventados, sem login.
 - **Conta:** login com senha forte, senha recuperada com código por e-mail, tema claro e escuro.
@@ -37,6 +40,10 @@ Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vist
 | A assinatura não mostra registro inativo | Com o CRP inativo, saem o número **e** o título de psicologia, porque exercer a profissão exige inscrição ativa. Quem atende como psicanalista assina como psicanalista. |
 | Paciente e plano são salvos na mesma transação | Não sobra paciente sem plano se algo falhar no meio. |
 | Nada financeiro é apagado | Cobrança é cancelada e paciente é inativado, para preservar o histórico. |
+| Evolução não se apaga, nem por cima | O banco guarda a versão anterior a cada correção e não aceita exclusão. Nem um erro no site consegue apagar o que foi concluído. |
+| O que está sendo escrito vai para dois lugares | Uma cópia cifrada fica neste aparelho em menos de um segundo, e o servidor recebe a cada cinco. A cópia só sai quando o servidor confirma: queda de internet, aba fechada ou cofre trancado no meio da frase não perdem o texto. |
+| Dois aparelhos na mesma evolução não se atropelam | O banco só aceita quem partiu da versão atual. O outro é avisado e junta os dois textos. |
+| O corretor do navegador fica desligado | O corretor avançado do Chrome e o do Edge [mandam o texto digitado para fora](https://www.schneier.com/blog/archives/2022/09/leaking-passwords-through-the-spellchecker.html), o que furaria o cofre. |
 | Pagamentos são paginados no servidor; pacientes, no navegador | O servidor não conhece os nomes e não tem como ordenar nem procurar por eles. Quem atende sozinho tem dezenas ou centenas de pacientes, e isso cabe na memória. |
 | O banco recusa texto aberto | A coluna só aceita o formato cifrado. Se um erro no código tentar gravar um nome sem cifrar, a gravação falha em vez de vazar. |
 | A senha é recuperada com código, não com link | Leitores de e-mail abrem os links sozinhos e gastam o acesso antes da pessoa. Trocar a senha também desconecta os outros aparelhos. |
@@ -53,12 +60,12 @@ Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vist
 
 **O que o cofre não resolve**, e é justo saber antes de confiar:
 
-- **Nem tudo é cifrado.** Valores, datas e situação das cobranças, dia, hora e situação das sessões, plano e quantidade de pacientes ficam legíveis para quem administra o banco. Os nomes, não.
+- **Nem tudo é cifrado.** Valores, datas e situação das cobranças, dia, hora e situação das sessões, plano e quantidade de pacientes ficam legíveis para quem administra o banco. Das evoluções, dá para saber quais sessões têm, se foi concluída, quando foi salva e o tamanho aproximado. Os nomes e os textos, não.
 - **O código vem do servidor.** Quem conseguir trocar o site publicado consegue trocar também a cifra. A política de conteúdo reduz o risco, mas não o elimina.
 - **Aparelho invadido é cofre aberto.** Um programa malicioso no computador lê a tela e o teclado.
 - **A frase antiga continua abrindo.** As cópias antigas da chave não são apagadas, para que alguém com o login não consiga destruir o acesso do dono. Se a frase vazar, a senha da conta também precisa ser trocada.
-- **O login ainda permite estragar.** Quem descobrir a senha da conta não lê os pacientes, mas pode gravar por cima deles, e não há histórico para desfazer.
-- **Trancar descarta o que não foi salvo.** Vale para a tranca por falta de uso também.
+- **O login ainda permite estragar.** Quem descobrir a senha da conta não lê os pacientes, mas pode gravar por cima deles, e não há histórico para desfazer. A exceção é a evolução concluída, que guarda as versões anteriores.
+- **Trancar descarta o formulário que não foi salvo.** Vale para a tranca por falta de uso também. A evolução é a exceção: o texto volta quando o cofre abre.
 - **O servidor pode esconder ou voltar no tempo.** Ele não lê nem falsifica um conteúdo, mas pode devolver uma versão anterior dele.
 - **Sem a frase e sem o código, não há recuperação.** Nem para quem administra, nem com a cópia de segurança.
 
@@ -66,7 +73,7 @@ A cifra ainda não passou por auditoria externa. Até a versão 1.0.0, use só d
 
 ### Cópia de segurança
 
-Em **Cofre → Baixar cópia**, a pessoa recebe um arquivo com pacientes, planos, cobranças, observações, agenda e perfil. O arquivo inteiro é cifrado, inclusive valores e datas, e leva as cópias embrulhadas da chave: abre sem depender do servidor, com a frase ou o código de recuperação **do dia em que foi baixado**.
+Em **Cofre → Baixar cópia**, a pessoa recebe um arquivo com pacientes, planos, cobranças, observações, agenda, evoluções com as versões anteriores e perfil. O arquivo inteiro é cifrado, inclusive valores e datas, e leva as cópias embrulhadas da chave: abre sem depender do servidor, com a frase ou o código de recuperação **do dia em que foi baixado**.
 
 - Antes de entregar o arquivo, o navegador o abre de novo e compara com os dados da conta.
 - **Abrir uma cópia** mostra a data e os totais sem mudar nada. Serve para conferir se o arquivo está bom.
@@ -80,18 +87,20 @@ Em **Cofre → Baixar cópia**, a pessoa recebe um arquivo com pacientes, planos
 
 Os testes do cofre incluem um registro cifrado fixo, que precisa continuar abrindo em toda versão, e um servidor falso que confere se algum nome sai aberto do navegador.
 
+O salvamento da evolução é testado com relógio falso: queda de rede, resposta do servidor que se perde, texto aberto em dois lugares e cofre trancado no meio da escrita.
+
 Os testes de cobrança cobrem repetição da geração, mês curto (dia 31 em fevereiro), divisão de centavos, resumo financeiro e isolamento entre contas. O isolamento é testado em dois bancos: um criado do zero e um com as tabelas e regras antigas do painel do Supabase, que precisam terminar iguais.
 
 A demonstração precisa repetir em TypeScript regras que vivem no banco: gerar cobranças e trocar o horário fixo. Um **teste de paridade** roda os dois lados com os mesmos dados e falha se derem resultados diferentes. Outro teste mede o contraste das cores nos dois temas, pela regra da WCAG.
 
 ## Como o código se organiza
 
-React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hook Form com Yup, e Supabase (PostgreSQL e autenticação). A cifra usa o WebCrypto do navegador; o Argon2id vem do [hash-wasm](https://github.com/Daninet/hash-wasm), e a lista de palavras, do [@scure/bip39](https://github.com/paulmillr/scure-bip39).
+React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hook Form com Yup, Tiptap no editor, e Supabase (PostgreSQL e autenticação). A cifra usa o WebCrypto do navegador; o Argon2id vem do [hash-wasm](https://github.com/Daninet/hash-wasm), e a lista de palavras, do [@scure/bip39](https://github.com/paulmillr/scure-bip39).
 
 ```text
 src/
 ├── app/         providers e rotas
-├── features/    auth, backup, customers, dashboard, demo, payments, profile, schedule, vault
+├── features/    auth, backup, customers, dashboard, demo, payments, profile, schedule, session-notes, vault
 └── shared/      componentes, hooks e infraestrutura sem regra de negócio
 supabase/
 ├── migrations/  tabelas, regras de acesso e funções do banco
@@ -131,7 +140,7 @@ npm run dev
 
 Planejado, ainda não existe:
 
-1. **Evolução das sessões**, com texto formatado.
-2. **Recibos** em PDF e DOCX, inclusive com responsável.
+1. **Recibos** em PDF e DOCX, inclusive com responsável.
+2. **Aparelhos autorizados** e frase do cofre recuperada por e-mail.
 
 O desenho completo está em [docs/superpowers/specs](docs/superpowers/specs/2026-12-28-poltrona-design.md).
