@@ -17,10 +17,11 @@ Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vist
 ## O que faz
 
 - **Agenda:** a semana em colunas no computador e um dia por vez no celular. Horário fixo semanal, sessão avulsa, remarcação de uma ou de todas as próximas, falta e desmarcação.
-- **Pacientes:** cadastro com plano de cobrança (pacote mensal ou sessão avulsa), busca, filtros e inativação sem perder o histórico.
+- **Pacientes:** cadastro com plano de cobrança (pacote mensal ou sessão avulsa), responsável quando é menor de idade, busca, filtros e inativação sem perder o histórico.
 - **Cobranças:** gera as do mês a partir dos planos, registra pagamento, cancela e reabre.
 - **Hoje:** as sessões do dia, o recebido no mês, o que está a receber, em atraso e os próximos vencimentos, com o registro ali mesmo.
-- **Cofre:** nome, contato e observações são cifrados no navegador, com uma frase que só a pessoa conhece. Veja [Como o cofre funciona](#como-o-cofre-funciona).
+- **Perfil:** nome, documento, atuação e registro de quem atende, com prévia da assinatura.
+- **Cofre:** os dados pessoais e as observações dos pacientes e o perfil de quem atende são cifrados no navegador, com uma frase que só a pessoa conhece. Veja [Como o cofre funciona](#como-o-cofre-funciona).
 - **Cópia de segurança:** um arquivo cifrado com tudo o que está na conta, que pode ser restaurado em outra conta.
 - **Demonstração:** o sistema inteiro com dados inventados, sem login.
 - **Conta:** login com senha forte, senha recuperada com código por e-mail, tema claro e escuro.
@@ -35,6 +36,7 @@ O repositório também tem um assistente de IA para relatórios de sessão, **de
 | "Atrasado" não é gravado | É calculado a partir do vencimento. Não depende de rotina diária e nunca fica desatualizado. |
 | O isolamento entre contas é do banco (RLS) | O navegador não é barreira de segurança. Mesmo chamando a API direto, uma conta não lê nem altera os dados de outra. |
 | Horário fixo é uma regra, não uma lista de sessões | "Toda terça às 14h" ocupa uma linha no banco, e a tela calcula as semanas. Só viram linha as sessões que fogem da regra: movidas, desmarcadas, com falta ou confirmadas. Não há rotina para criar as do mês que vem, e mudar o horário não mexe no passado. |
+| A assinatura não mostra registro inativo | Com o CRP inativo, saem o número **e** o título de psicologia, porque exercer a profissão exige inscrição ativa. Quem atende como psicanalista assina como psicanalista. |
 | Paciente e plano são salvos na mesma transação | Não sobra paciente sem plano se algo falhar no meio. |
 | Nada financeiro é apagado | Cobrança é cancelada e paciente é inativado, para preservar o histórico. |
 | Pagamentos são paginados no servidor; pacientes, no navegador | O servidor não conhece os nomes e não tem como ordenar nem procurar por eles. Quem atende sozinho tem dezenas ou centenas de pacientes, e isso cabe na memória. |
@@ -66,7 +68,7 @@ A cifra ainda não passou por auditoria externa. Até a versão 1.0.0, use só d
 
 ### Cópia de segurança
 
-Em **Cofre → Baixar cópia**, a pessoa recebe um arquivo com pacientes, planos, cobranças, observações e agenda. O arquivo inteiro é cifrado, inclusive valores e datas, e leva as cópias embrulhadas da chave: abre sem depender do servidor, com a frase ou o código de recuperação **do dia em que foi baixado**.
+Em **Cofre → Baixar cópia**, a pessoa recebe um arquivo com pacientes, planos, cobranças, observações, agenda e perfil. O arquivo inteiro é cifrado, inclusive valores e datas, e leva as cópias embrulhadas da chave: abre sem depender do servidor, com a frase ou o código de recuperação **do dia em que foi baixado**.
 
 - Antes de entregar o arquivo, o navegador o abre de novo e compara com os dados da conta.
 - **Abrir uma cópia** mostra a data e os totais sem mudar nada. Serve para conferir se o arquivo está bom.
@@ -91,7 +93,7 @@ React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hoo
 ```text
 src/
 ├── app/         providers e rotas
-├── features/    auth, backup, customers, dashboard, demo, payments, schedule, session-reports, vault
+├── features/    auth, backup, customers, dashboard, demo, payments, profile, schedule, session-reports, vault
 └── shared/      componentes, hooks e infraestrutura sem regra de negócio
 supabase/
 ├── migrations/  tabelas, regras de acesso e funções do banco
