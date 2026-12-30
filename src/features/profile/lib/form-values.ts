@@ -13,7 +13,10 @@ export const toFormValues = (profile: ProfessionalProfile | null, accountName: s
   crp: profile?.crp ?? "",
   otherTitle: profile?.otherTitle ?? "",
   otherRegistration: profile?.otherRegistration ?? "",
+  psychoanalysisRegistration: profile?.psychoanalysisRegistration ?? "",
   serviceName: profile?.serviceName ?? SERVICE_NAMES.PSYCHOANALYSIS,
+  city: profile?.city ?? "",
+  logo: profile?.logo ?? "",
 });
 
 export const toProfile = (data: ProfileFormData): ProfessionalProfile => ({
@@ -26,5 +29,8 @@ export const toProfile = (data: ProfileFormData): ProfessionalProfile => ({
   isCrpActive: data.crpStatus === "ACTIVE",
   otherTitle: data.otherTitle || null,
   otherRegistration: data.otherRegistration || null,
+  psychoanalysisRegistration: data.psychoanalysisRegistration || null,
   serviceName: data.serviceName,
+  city: data.city || null,
+  logo: data.logo || null,
 });

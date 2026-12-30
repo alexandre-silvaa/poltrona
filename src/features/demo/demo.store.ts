@@ -38,6 +38,7 @@ const PROFILE: ProfessionalProfile = {
   otherTitle: null,
   otherRegistration: null,
   serviceName: "Sessão de psicanálise",
+  city: "São Paulo/SP",
 };
 
 type Patient = {

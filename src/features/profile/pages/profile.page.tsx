@@ -12,7 +12,7 @@ export function ProfilePage() {
       <div>
         <h1 className="text-3xl leading-tight font-bold tracking-tight">Perfil</h1>
         <p className="mt-1 max-w-[70ch] text-base text-muted-foreground">
-          É o que vai assinar os recibos, que chegam em uma próxima versão.
+          É o que assina os seus recibos.
           {!isDemo && " Tudo aqui é cifrado com a sua frase."}
         </p>
       </div>

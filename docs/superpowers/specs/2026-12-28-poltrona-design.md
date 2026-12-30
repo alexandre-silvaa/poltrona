@@ -123,11 +123,11 @@ A cópia de segurança também serve de saída: contém tudo e abre fora do Supa
 
 ## As outras partes
 
-**Perfil profissional.** Psicanálise não pede registro. Psicologia pede o CRP e se ele está ativo; inativo, não aparece no recibo. Outra atuação tem título e registro livres. O nome do atendimento no recibo pode ser editado.
+**Perfil profissional.** Psicanálise não exige registro, mas aceita um. Psicologia pede o CRP e se ele está ativo; inativo, não aparece no recibo. Outra atuação tem título e registro livres. O nome do atendimento no recibo pode ser editado.
 
 **Evolução.** Editor Tiptap, com título, negrito, itálico, lista e citação, guardado como JSON cifrado (nunca como HTML). Rascunho salvo sozinho. Evolução concluída pode ser corrigida, mas não apagada: a guarda mínima de 5 anos é regra para psicólogos e boa prática para os demais.
 
-**Recibo.** Gerado no navegador, a partir de um pagamento registrado. Se a pessoa era menor de idade na data do pagamento, sai no nome do responsável. O texto segue o modelo do dono do projeto, que ainda será enviado sem dados reais.
+**Recibo.** Gerado no navegador, a partir de um pagamento registrado. Se a pessoa era menor de idade na data do pagamento, sai no nome do responsável. O texto segue o modelo do dono do projeto, com número em sequência, datas das sessões, cidade e logotipo.
 
 **Agenda.** Semana com os dias da semana e horários de 1 hora, horário fixo semanal e situação da sessão: marcada, aconteceu, faltou ou desmarcada. Ao existir, a tela Hoje ganha a linha do tempo e a lista de evoluções que faltam.
 

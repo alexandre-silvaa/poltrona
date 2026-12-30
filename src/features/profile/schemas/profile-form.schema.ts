@@ -40,7 +40,11 @@ export const profileFormSchema = yup
       then: (schema) => schema.required("Informe como você assina"),
     }),
     otherRegistration: optionalText,
+    psychoanalysisRegistration: optionalText,
     serviceName: yup.string().trim().required("Informe o nome do atendimento"),
+    city: optionalText,
+    /** PNG como `data:`, já reduzido por `readLogo`. */
+    logo: optionalText,
   })
   .required();
 

@@ -2,7 +2,13 @@ import type { Tables } from "@/shared/@types/database.types";
 import type { PaymentMethod } from "@/shared/types/domain.enums";
 
 /** O que só existe aberto no navegador. No banco, vai cifrado em `sealed`. */
-export type PaymentContent = { notes: string | null };
+export type PaymentContent = {
+  notes: string | null;
+  /** Número do recibo já emitido para esta cobrança. */
+  receiptNumber?: number;
+};
+
+export type ReceiptNumber = { paymentId: string; number: number };
 
 export type PaymentRow = Omit<Tables<"payments">, "sealed"> &
   PaymentContent & {

@@ -99,7 +99,7 @@ describe("ler tudo para a cópia", () => {
         customers: [await customerRow(vault, "c1", "Marina Lopes")],
         billing_plans: [plan],
         payments: [
-          { ...payment, sealed: await vault.seal("payments", "m1", { notes: "Pagou adiantado." }) },
+          { ...payment, sealed: await vault.seal("payments", "m1", { notes: "Pagou adiantado.", receiptNumber: 10 }) },
           { ...payment, id: "m2", sequence: 2, sealed: null },
         ],
         weekly_slots: [slot],
@@ -117,7 +117,7 @@ describe("ler tudo para a cópia", () => {
       customers: [{ id: "c1", is_active: true, created_at: AT, content: person("Marina Lopes") }],
       plans: [plan],
       payments: [
-        { ...payment, content: { notes: "Pagou adiantado." } },
+        { ...payment, content: { notes: "Pagou adiantado.", receiptNumber: 10 } },
         { ...payment, id: "m2", sequence: 2, content: null },
       ],
       slots: [slot],
@@ -189,7 +189,7 @@ describe("restaurar", () => {
     ],
     plans: [plan],
     payments: [
-      { ...payment, content: { notes: "Pagou adiantado." } },
+      { ...payment, content: { notes: "Pagou adiantado.", receiptNumber: 10 } },
       { ...payment, id: "m2", sequence: 2, content: null },
     ],
     slots: [slot],
@@ -230,6 +230,7 @@ describe("restaurar", () => {
     expect(p_payments[0]).toMatchObject({ customer_id: first!.id, billing_plan_id: p_plans[0]!.id, status: "PAID" });
     expect(await vault.unseal("payments", p_payments[0]!.id!, p_payments[0]!.sealed!)).toEqual({
       notes: "Pagou adiantado.",
+      receiptNumber: 10,
     });
     expect(p_payments[1]!.sealed).toBeNull();
     expect(p_slots).toEqual([{ ...slot, id: p_slots[0]!.id, customer_id: first!.id }]);

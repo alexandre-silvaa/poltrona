@@ -34,12 +34,17 @@ describe("assinatura", () => {
     });
   });
 
-  it("psicanálise nunca mostra registro, nem o CRP que ficou guardado", () => {
+  it("psicanálise mostra o registro da pessoa, e nunca o CRP que ficou guardado", () => {
     expect(signatureOf({ ...profile, practice: "PSYCHOANALYSIS" })).toEqual({
       name: "Clara Exemplo",
       title: "Psicanalista",
       registration: null,
     });
+  });
+
+  it("psicanálise com registro próprio", () => {
+    const analyst = { ...profile, practice: "PSYCHOANALYSIS", psychoanalysisRegistration: "Registro 1234/SP" } as const;
+    expect(signatureOf(analyst)).toMatchObject({ title: "Psicanalista", registration: "Registro 1234/SP" });
   });
 
   it("outra atuação mostra o que a pessoa escreveu", () => {
