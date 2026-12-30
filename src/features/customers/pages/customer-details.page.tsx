@@ -6,7 +6,6 @@ import { ArrowLeft, RotateCw, UserX } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { config } from "@/shared/config/config";
 import { cn } from "@/shared/lib/utils";
 import { ageOn, isMinorOn } from "@/shared/utils/age";
 import { countOf } from "@/shared/utils/count-of";
@@ -15,8 +14,6 @@ import { formatDocument } from "@/shared/utils/document";
 import { CustomerPaymentsCard } from "@/features/payments/components/customer-payments-card";
 import { todayISODate } from "@/features/payments/constants/payment.labels";
 import { CustomerScheduleTab } from "@/features/schedule/components/customer-schedule-tab";
-import { PatientAiChat } from "@/features/session-reports/components/patient-ai-chat";
-import { SessionReportsCard } from "@/features/session-reports/components/session-reports-card";
 import { CustomerAvatar } from "../components/customer-avatar";
 import { CustomerFormDialog } from "../components/customer-form-dialog";
 import { CustomerStatusBadge } from "../components/customer-status-badge";
@@ -166,13 +163,6 @@ function PaymentsTab({ customer, onEdit }: TabProps) {
         canCreate={customer.is_active}
         billingPlanId={plan && plan.type !== "SINGLE" ? plan.id : null}
       />
-
-      {config.features.aiReports && (
-        <>
-          <PatientAiChat customerId={customer.id} />
-          <SessionReportsCard customerId={customer.id} />
-        </>
-      )}
     </div>
   );
 }

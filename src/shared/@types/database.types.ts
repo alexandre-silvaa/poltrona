@@ -163,54 +163,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      patient_ai_messages: {
-        Row: {
-          content: string;
-          created_at: string;
-          customer_id: string;
-          id: string;
-          kind: string;
-          owner_id: string;
-          report_id: string | null;
-          role: string;
-        };
-        Insert: {
-          content: string;
-          created_at?: string;
-          customer_id: string;
-          id?: string;
-          kind?: string;
-          owner_id?: string;
-          report_id?: string | null;
-          role: string;
-        };
-        Update: {
-          content?: string;
-          created_at?: string;
-          customer_id?: string;
-          id?: string;
-          kind?: string;
-          owner_id?: string;
-          report_id?: string | null;
-          role?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "patient_ai_messages_customer_id_fkey";
-            columns: ["customer_id"];
-            isOneToOne: false;
-            referencedRelation: "customers";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "patient_ai_messages_report_id_fkey";
-            columns: ["report_id"];
-            isOneToOne: false;
-            referencedRelation: "session_reports";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       payments: {
         Row: {
           amount: number;
@@ -312,68 +264,6 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
-      };
-      session_reports: {
-        Row: {
-          audio_path: string | null;
-          created_at: string;
-          customer_id: string;
-          emotional_state: string;
-          id: string;
-          interventions: string[];
-          main_topics: string[];
-          next_steps: string[];
-          owner_id: string;
-          risk_flags: string[];
-          session_date: string;
-          status: string;
-          summary: string;
-          transcript: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          audio_path?: string | null;
-          created_at?: string;
-          customer_id: string;
-          emotional_state?: string;
-          id?: string;
-          interventions?: string[];
-          main_topics?: string[];
-          next_steps?: string[];
-          owner_id?: string;
-          risk_flags?: string[];
-          session_date?: string;
-          status?: string;
-          summary?: string;
-          transcript?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          audio_path?: string | null;
-          created_at?: string;
-          customer_id?: string;
-          emotional_state?: string;
-          id?: string;
-          interventions?: string[];
-          main_topics?: string[];
-          next_steps?: string[];
-          owner_id?: string;
-          risk_flags?: string[];
-          session_date?: string;
-          status?: string;
-          summary?: string;
-          transcript?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "session_reports_customer_id_fkey";
-            columns: ["customer_id"];
-            isOneToOne: false;
-            referencedRelation: "customers";
-            referencedColumns: ["id"];
-          },
-        ];
       };
       vault_keys: {
         Row: {

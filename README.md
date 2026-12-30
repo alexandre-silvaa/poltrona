@@ -26,8 +26,6 @@ Quem atende sozinho costuma se organizar em planilha ou caderno, e perde de vist
 - **Demonstração:** o sistema inteiro com dados inventados, sem login.
 - **Conta:** login com senha forte, senha recuperada com código por e-mail, tema claro e escuro.
 
-O repositório também tem um assistente de IA para relatórios de sessão, **desligado**. Veja [Assistente de IA](#assistente-de-ia-desligado).
-
 ## Decisões que valem explicar
 
 | Decisão | Por quê |
@@ -93,13 +91,11 @@ React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query, React Hoo
 ```text
 src/
 ├── app/         providers e rotas
-├── features/    auth, backup, customers, dashboard, demo, payments, profile, schedule, session-reports, vault
+├── features/    auth, backup, customers, dashboard, demo, payments, profile, schedule, vault
 └── shared/      componentes, hooks e infraestrutura sem regra de negócio
 supabase/
 ├── migrations/  tabelas, regras de acesso e funções do banco
-├── templates/   e-mails
-├── pending/     migration do assistente de IA, ainda não aplicada
-└── functions/   Edge Functions do assistente de IA
+└── templates/   e-mails
 tests/
 ├── build/       política de conteúdo da página
 ├── db/          regras do banco e paridade da demonstração
@@ -139,21 +135,3 @@ Planejado, ainda não existe:
 2. **Recibos** em PDF e DOCX, inclusive com responsável.
 
 O desenho completo está em [docs/superpowers/specs](docs/superpowers/specs/2026-12-28-poltrona-design.md).
-
-## Assistente de IA (desligado)
-
-O fluxo é: áudio da sessão, transcrição, rascunho de relatório e revisão pela profissional. Também responde perguntas sobre o histórico do paciente. As funções usam o login da pessoa, nunca a chave de serviço, e não enviam nome, e-mail nem telefone do paciente. **Transcrição e relatório ficam fora do cofre, em texto aberto no banco:** por isso ele não deve ser ligado com dados reais.
-
-Para ativar:
-
-1. Mova `supabase/pending/20261129200000_session_reports_ai.sql` para `supabase/migrations/` e rode `npx supabase db push`.
-2. Configure os segredos com `npx supabase secrets set NOME=valor`:
-
-   | Segredo | Uso |
-   | --- | --- |
-   | `ANTHROPIC_API_KEY` | relatório e perguntas |
-   | `TRANSCRIPTION_API_KEY` | transcrição (formato OpenAI `/audio/transcriptions`) |
-   | `TRANSCRIPTION_API_URL` e `TRANSCRIPTION_MODEL` | opcionais, para usar outro provedor |
-
-3. Publique com `npx supabase functions deploy process-session-audio ask-patient-history`.
-4. Mude `features.aiReports` para `true` em `src/shared/config/config.ts`.

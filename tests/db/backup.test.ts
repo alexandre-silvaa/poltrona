@@ -274,10 +274,6 @@ describe("nada fica de fora da cópia", () => {
       "backup_status", // só a data do último arquivo
       "profiles", // nome de quem usa, refeito no cadastro
       "vault_keys", // vai no arquivo, já embrulhada
-      // Assistente de IA, desligado: nunca recebeu dados.
-      "session_reports",
-      "session_report_jobs",
-      "session_report_chunks",
     ];
     const { rows } = await db.query<{ tablename: string }>(
       "select tablename from pg_tables where schemaname = 'public'",

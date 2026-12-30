@@ -8,7 +8,7 @@ Leia este arquivo antes de analisar ou alterar código.
 
 Poltrona é uma aplicação React para quem atende por conta própria controlar agenda, pacientes e pagamentos. Chamava-se Psi Payments.
 
-Estado atual: login e cadastro, pacientes, cobranças, agenda, tela Hoje, perfil profissional, cofre cifrado, cópia de segurança e demonstração sem login implementados. O assistente de IA (`session-reports`) existe, mas está desligado em `config.features.aiReports`. Evolução das sessões e recibos são planejados: o desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer na interface mais do que o cofre faz (ver "O que o cofre não resolve" no README).
+Estado atual: login e cadastro, pacientes, cobranças, agenda, tela Hoje, perfil profissional, cofre cifrado, cópia de segurança e demonstração sem login implementados. Evolução das sessões e recibos são planejados: o desenho está em `docs/superpowers/specs`. Não tratar item planejado como pronto, nem prometer na interface mais do que o cofre faz (ver "O que o cofre não resolve" no README).
 
 Na interface: "paciente", "cobrança", "registrar pagamento", "sessão", "horário fixo". Um nome só para cada ação, do botão ao aviso.
 
@@ -130,7 +130,6 @@ src/
 │   ├── demo/
 │   ├── profile/
 │   ├── schedule/
-│   ├── session-reports/
 │   └── vault/
 ├── shared/
 │   ├── components/
