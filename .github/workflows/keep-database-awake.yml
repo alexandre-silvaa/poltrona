@@ -27,9 +27,15 @@ jobs:
             echo "::warning::Faltam as variáveis SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY. O banco não foi consultado."
             exit 0
           fi
-          for tentativa in 1 2 3; do
-            curl --fail --silent --show-error --max-time 30 --output /dev/null \
+          for consulta in 1 2 3; do
+            resposta=$(curl --silent --show-error --max-time 30 --write-out '\n%{http_code}' \
               --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
-              "${SUPABASE_URL%/}/rest/v1/profiles?select=id&limit=1"
+              "${SUPABASE_URL%/}/rest/v1/profiles?select=id&limit=1")
+            situacao="${resposta##*$'\n'}"
+            # Sem login, o esperado é o próprio banco negar a leitura (42501): ele foi consultado.
+            if [ "$situacao" != "200" ] && [[ "$resposta" != *'"42501"'* ]]; then
+              echo "::error::O banco não foi consultado. Resposta HTTP $situacao."
+              exit 1
+            fi
           done
           echo "O banco respondeu."
